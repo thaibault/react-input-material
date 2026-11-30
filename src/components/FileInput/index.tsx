@@ -733,6 +733,10 @@ export const FileInputInner = function<Type extends Value = Value>(
 
                             fileReader.onerror = reject
 
+                            /**
+                             * Reads the next chunk of the blob into the file
+                             * reader.
+                             */
                             const loadNext = () => {
                                 const start = currentChunk * chunkSize
                                 const end = ((start + chunkSize) >= blob.size) ?

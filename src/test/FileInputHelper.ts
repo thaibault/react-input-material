@@ -70,6 +70,12 @@ describe('FileInput/helper', () => {
     )
     test('determineValidationState', () => {
         const state = {} as ModelState
+        /**
+         * Creates file input properties with a text blob value and given
+         * model.
+         * @param model - Model values to overwrite defaults with.
+         * @returns Created properties.
+         */
         const createProperties = (
             model: Partial<DefaultProperties['model']>
         ): DefaultProperties => ({model: {

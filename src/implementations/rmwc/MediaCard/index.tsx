@@ -44,6 +44,13 @@ import cssClassNames from './style.module.css'
 // endregion
 export const CSS_CLASS_NAMES = cssClassNames
 
+/**
+ * Media card component showing a preview of given media content.
+ * @param properties - Component properties.
+ * @param reference - Mutable reference to expose card, iframe, link and button
+ * nodes.
+ * @returns React element.
+ */
 export const MediaCardInner = function(
     properties: MediaCardProperties,
     reference?: ForwardedRef<MediaCardReference | null>
@@ -90,6 +97,10 @@ export const MediaCardInner = function(
         properties.url ? {backgroundImage: `url(${properties.url})`} : {},
         properties.url
     )
+    /**
+     * Determines the media representation depending on the content type.
+     * @returns Rendered media content.
+     */
     const determineMediaContent = (): ReactNode => {
         if (properties.type === MediaCardRepresentationType.PENDING)
             return <CircularProgress size="large" />

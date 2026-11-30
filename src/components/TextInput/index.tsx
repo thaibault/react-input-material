@@ -203,6 +203,11 @@ export const TextInputInner = function<Type = unknown>(
         options?: Properties['leadingIcon']
     ): Properties['leadingIcon'] | undefined => {
         if (options === 'clear_preset') {
+            /**
+             * Resets the value to its default on click or enter and space key
+             * presses.
+             * @param event - Triggering keyboard or mouse event.
+             */
             const handler = (
                 event: ReactKeyboardEvent | ReactMouseEvent
             ): void => {
@@ -258,6 +263,11 @@ export const TextInputInner = function<Type = unknown>(
         }
 
         if (options === 'password_preset') {
+            /**
+             * Toggles the hidden state on click or enter and space key
+             * presses.
+             * @param event - Triggering keyboard or mouse event.
+             */
             const handler = (
                 event: ReactKeyboardEvent | ReactMouseEvent
             ): void => {
@@ -483,6 +493,9 @@ export const TextInputInner = function<Type = unknown>(
     }
     /// endregion
     /// region property aggregation
+    /**
+     * Fills missing given properties from the current internal state.
+     */
     const deriveMissingPropertiesFromState = () => {
         if (givenProperties.editorIsActive === undefined)
             givenProperties.editorIsActive = editorIsActive
@@ -942,6 +955,11 @@ export const TextInputInner = function<Type = unknown>(
             } else
                 properties.value = eventOrValue as Type
 
+            /**
+             * Updates the value state from current properties and triggers
+             * change, validation, change value, change state and select
+             * callbacks if needed.
+             */
             const setHelper = (): void => {
                 setValueState((
                     oldValueState: ValueState<Type, ModelState>
@@ -1057,6 +1075,11 @@ export const TextInputInner = function<Type = unknown>(
             } else if (properties.suggestionCreator) {
                 const abortController = new AbortController()
 
+                /**
+                 * Applies retrieved suggestions, derives the value from them
+                 * and updates the state unless the request was aborted.
+                 * @param results - Retrieved suggestions.
+                 */
                 const onResultsRetrieved = (
                     results?: SelectionDefinition
                 ): void => {
@@ -1705,6 +1728,11 @@ export const TextInputInner = function<Type = unknown>(
             const selectionWrapper: HTMLElement | null | undefined =
                 wrapperReference?.querySelector('[aria-haspopup="listbox"]')
             if (selectionWrapper) {
+                /**
+                 * Stops propagation of key down events while the select field
+                 * is disabled.
+                 * @param event - Keyboard event to handle.
+                 */
                 const handler = (event: KeyboardEvent) => {
                     if (properties.disabled)
                         event.stopPropagation()

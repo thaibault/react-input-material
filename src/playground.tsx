@@ -89,6 +89,10 @@ const SECTIONS = [
     'checkbox'
 ] as const
 // endregion
+/**
+ * Playground application demonstrating all components in tabs.
+ * @returns React element.
+ */
 const Application = () => {
     const [selectedState, setSelectedState] =
         useState<BaseProps['model'] | null>(null)

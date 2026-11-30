@@ -28,6 +28,13 @@ import {useMemorizedValue, useReferenceState} from 'react-generic-tools'
 
 import {Select as RMWCSelect} from '@rmwc/select'
 // endregion
+/**
+ * Select component wrapping the material select implementation.
+ * @param properties - Component properties.
+ * @param reference - Mutable reference to expose base, foundation and input
+ * nodes.
+ * @returns React element.
+ */
 export const SelectInner = function<Type = unknown>(
     properties: SelectProperties<Type>,
     reference?: ForwardedRef<InputReference>

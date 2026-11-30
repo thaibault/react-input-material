@@ -5,6 +5,11 @@
 
 import type {Locator} from 'playwright-core'
 
+/**
+ * Creates a test harness to interact with a checkbox component.
+ * @param parent - Locator of the checkbox component.
+ * @returns Locators and helpers to check, uncheck and query the checkbox.
+ */
 export const checkboxInput = (parent: Locator) => {
     const inputNode = parent.locator('input')
 

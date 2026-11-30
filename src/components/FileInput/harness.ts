@@ -8,6 +8,11 @@ import type {FileChooser, Locator, Page} from 'playwright-core'
 
 import textInput from '../TextInput/harness'
 
+/**
+ * Creates a test harness to interact with a file input component.
+ * @param parent - Locator of the file input component.
+ * @returns Locators and helpers to choose files and query the selection.
+ */
 export const fileInput = (parent: Locator) => {
     const inputNode = parent.locator('input[type=file]')
     const nameInput = textInput(parent.locator('.text-input'))

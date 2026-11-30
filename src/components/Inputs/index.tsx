@@ -91,6 +91,11 @@ import {defaultProperties, propertyTypes, renderProperties} from './type'
 // endregion
 const CSS_CLASS_NAMES = cssClassNames
 // region helper
+/**
+ * Creates the prototype properties for a newly added nested input.
+ * @param properties - Inputs component properties.
+ * @returns Default properties extended by the first configured default item.
+ */
 const getPrototype = function<T, P extends PropertiesItem<T>>(
     properties: Properties<T, P>
 ): Partial<P> {
@@ -105,6 +110,11 @@ const getPrototype = function<T, P extends PropertiesItem<T>>(
         )
     } as Partial<P>
 }
+/**
+ * Maps given nested input properties to their values.
+ * @param inputProperties - Nested input properties.
+ * @returns List of values or "null" if no list is given.
+ */
 const inputPropertiesToValues = function<
     T, P extends PropertiesItem<T>
 >(inputProperties: Array<P> | null): Array<T> | null {
@@ -114,11 +124,23 @@ const inputPropertiesToValues = function<
         ) :
         inputProperties
 }
+/**
+ * Aggregates the model state of all nested inputs and the number constraints.
+ * @param inputsProperties - Inputs component properties.
+ * @returns Aggregated model state.
+ */
 const getModelState = function<T, P extends PropertiesItem<T>>(
     inputsProperties: Properties<T, P>
 ): ModelState {
     const properties: Array<P> = inputsProperties.value || []
 
+    /**
+     * Creates a function retrieving given state flag from nested input
+     * properties or their model state.
+     * @param name - Name of the state flag.
+     * @param defaultValue - Value to use if the flag is not set.
+     * @returns Function determining the state flag of given input properties.
+     */
     const unpack = (name: string, defaultValue = false) =>
         (properties: P): boolean =>
             (properties as unknown as Mapping<boolean | undefined>)[name] ??
@@ -158,6 +180,12 @@ const getModelState = function<T, P extends PropertiesItem<T>>(
         visited: properties.some(unpack('visited'))
     }
 }
+/**
+ * Derives the properties exposed to outer callbacks including the aggregated
+ * model state.
+ * @param properties - Inputs component properties.
+ * @returns Properties extended by model state and value.
+ */
 const getExternalProperties = function<T, P extends PropertiesItem<T>>(
     properties: Properties<T, P>
 ): Properties<T, P> {
@@ -267,6 +295,14 @@ export const InputsInner = function<
     // endregion
     // region functions
     /// region callbacks
+    /**
+     * Updates the nested inputs properties (adding, replacing or removing an
+     * item) and triggers the change callback.
+     * @param values - Current values to sync nested properties with.
+     * @param event - Event which triggered the change.
+     * @param inputProperties - Properties of an added or changed item.
+     * @param index - Index of the changed or removed item.
+     */
     const triggerOnChange = (
         values?: Array<T> | null,
         event?: GenericEvent | null,
@@ -305,6 +341,16 @@ export const InputsInner = function<
             properties
         )
     }
+    /**
+     * Adds, replaces or removes a value and triggers the change value
+     * callback.
+     * @param values - Current values.
+     * @param event - Event which triggered the change.
+     * @param value - New value or "null" to remove the item at given index.
+     * @param index - Index of the value to change; a new value is appended if
+     * not given.
+     * @returns Updated values or "null" if empty values equal "null".
+     */
     const triggerOnChangeValue = (
         values: Array<T> | null,
         event: GenericEvent | undefined,
@@ -338,6 +384,10 @@ export const InputsInner = function<
 
         return values
     }
+    /**
+     * Adds a new item created from the configured prototype.
+     * @param event - Event which triggered the addition.
+     */
     const add = (event?: SyntheticEvent): void => {
         setValues((values: Array<T> | null): Array<T> | null => {
             event?.stopPropagation()
@@ -371,6 +421,11 @@ export const InputsInner = function<
             return result
         })
     }
+    /**
+     * Creates a callback which removes the item at given index.
+     * @param index - Index of the item to remove.
+     * @returns Remove event handler.
+     */
     const createRemoveCallback = (index: number) =>
         (event?: SyntheticEvent) => {
             setValues((values: Array<T> | null): Array<T> | null => {
@@ -385,6 +440,13 @@ export const InputsInner = function<
             references.current.splice(index, 1)
         }
     /// endregion
+    /**
+     * Renders a nested input via the configured children render function or a
+     * text input as fallback.
+     * @param inputProperties - Properties of the nested input.
+     * @param index - Index of the nested input.
+     * @returns Rendered nested input.
+     */
     const renderInput = (
         inputProperties: Partial<P>, index: number
     ): ReactNode =>

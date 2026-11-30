@@ -31,6 +31,20 @@ import WrapTooltip from '../../Wrapper/WrapTooltip'
 // endregion
 const EditorContext = createContext<Editor | null>(null)
 
+/**
+ * Renders a rich text editor menu button reflecting the editor's current
+ * enabled and active state.
+ * @param properties - Button properties.
+ * @param properties.action - Command to run on click.
+ * @param properties.activeIndicator - Mark or node name indicating whether the
+ * button is checked.
+ * @param properties.checkedIconName - Icon to show in checked state.
+ * @param properties.enabledIndicator - Command determining whether the button
+ * is enabled; "null" enables it always.
+ * @param properties.iconName - Icon to show.
+ * @param properties.label - Description used as tooltip and aria label.
+ * @returns React element or "null" if no editor is available.
+ */
 const Button = ({
     action, activeIndicator, checkedIconName, enabledIndicator, iconName, label
 }: RichTextEditorButtonProps) => {
@@ -76,6 +90,12 @@ const Button = ({
     </WrapTooltip>
 }
 
+/**
+ * Renders the rich text editor menu bar with history, mark and node buttons.
+ * @param properties - Component properties.
+ * @param properties.editor - Editor instance to control.
+ * @returns React element or "null" if no editor is given.
+ */
 const Index = ({editor}: {editor: Editor | null}) => {
     if (!editor)
         return null

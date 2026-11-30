@@ -207,6 +207,12 @@ export function suggestionMatches(
 
     return false
 }
+/**
+ * Creates an indicator object which changes its identity whenever a text input
+ * specific or base property changes.
+ * @param properties - Component properties to observe.
+ * @returns Memorized object identity changing on property changes.
+ */
 export const usePropertiesChangedIndicator = <Type = unknown>(
     properties: Properties<Type>
 ) =>

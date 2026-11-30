@@ -38,6 +38,12 @@ export interface Reference extends MenuReference {
     suggestionMenuFoundation: MDCMenuFoundation | null
 }
 
+/**
+ * Menu component rendering options or a pending indicator.
+ * @param properties - Component properties.
+ * @param reference - Mutable reference to expose surface anchor and menu apis.
+ * @returns React element.
+ */
 export const MenuInner = function(
     properties: MenuProperties, reference?: ForwardedRef<MenuReference | null>
 ): ReactElement {

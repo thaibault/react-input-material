@@ -68,6 +68,11 @@ import {defaultProperties, propertyTypes} from './type'
 // endregion
 const CSS_CLASS_NAMES = cssClassNames
 // region helper
+/**
+ * Determines whether given properties provide a controlled value.
+ * @param props - Given component properties.
+ * @returns A boolean indicating whether the component is controlled.
+ */
 const determineControlled = (props: Props) =>
     props.model?.value?.end?.value !== undefined ||
     props.model?.value?.start?.value !== undefined ||
@@ -78,6 +83,12 @@ const determineControlled = (props: Props) =>
         (props.value?.end as IntervalTextInputProps | null)?.value ===
             undefined
     )
+/**
+ * Converts given date time representation into seconds.
+ * @param value - Number of seconds or date time string.
+ * @param fallbackValue - Value to use if no value is given.
+ * @returns Number of seconds.
+ */
 const normalizeDateTimeToNumber = (
     value?: null | number | string, fallbackValue = 0
 ): number =>
@@ -86,6 +97,12 @@ const normalizeDateTimeToNumber = (
         value ?
             new Date(value).getTime() / 1000 :
             fallbackValue
+/**
+ * Aggregates the model states of the start and end inputs.
+ * @param startProperties - Start input properties.
+ * @param endProperties - End input properties.
+ * @returns Aggregated model state.
+ */
 const getModelState = (
     startProperties: TextInputProperties<null | number | string>,
     endProperties: TextInputProperties<null | number | string>
@@ -102,6 +119,15 @@ const getModelState = (
     valid: startProperties.valid && endProperties.valid,
     visited: startProperties.visited || endProperties.visited
 })
+/**
+ * Derives the properties exposed to outer callbacks including the aggregated
+ * model state and both nested input properties.
+ * @param properties - Interval component properties.
+ * @param iconProperties - Icon properties.
+ * @param startProperties - Start input properties.
+ * @param endProperties - End input properties.
+ * @returns External interval properties.
+ */
 const getExternalProperties = (
     properties: Properties,
     iconProperties: IconProperties,
@@ -250,6 +276,13 @@ export const IntervalInner = function(
     const endConfiguration = {...endProperties.model, ...endProperties}
 
     // NOTE: Consolidates only internal boundaries for better user experience.
+    /**
+     * Restricts start and end input boundaries to each other and sets their
+     * values.
+     * @param value - Current interval value.
+     * @param value.start - Current start value.
+     * @param value.end - Current end value.
+     */
     const consolidateBoundaries = ({start, end}: Value) => {
         startProperties.maximum =
             formatDateTimeAsConfigured(Math.min(

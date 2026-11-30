@@ -72,6 +72,11 @@ describe('TextInput/helper', () => {
     })
     test('preventEnterKeyPropagation', () => {
         let numberOfStopPropagationCalls = 0
+        /**
+         * Creates a mocked keyboard event counting stop propagation calls.
+         * @param code - Key code of the event.
+         * @returns Mocked event.
+         */
         const createEvent = (
             code: string
         ): Parameters<typeof preventEnterKeyPropagation>[0] => ({

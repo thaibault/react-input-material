@@ -625,6 +625,12 @@ export function normalizeSelection(
 
     const hasLabels: boolean = isObject(labels)
 
+    /**
+     * Determines the label of given value from configured labels.
+     * @param value - Value to determine label for.
+     * @param index - Index of the value in the selection.
+     * @returns Determined label or "null" if no label is configured.
+     */
     const getLabel = <T = unknown>(value: T, index?: number): null | string => {
         if (hasLabels)
             if (Array.isArray(labels)) {
@@ -829,6 +835,12 @@ export function formatValue<
 
     return String(value)
 }
+/**
+ * Converts given date time value into the configured representation (ISO
+ * string or number of seconds).
+ * @param value - Value to convert.
+ * @returns Converted date time representation.
+ */
 export const formatDateTimeAsConfigured = (
     value?: DateTimeRepresentation | Date | null
 ): DateTimeRepresentation | null | undefined => {
@@ -854,11 +866,22 @@ export const formatDateTimeAsConfigured = (
     return value
 }
 // endregion
+/**
+ * Creates a stable string representation of given regular expression.
+ * @param expression - Regular expression to hash.
+ * @returns Expression source joined with its sorted flags.
+ */
 export const hashRegularExpression = (expression: RegExp) => (
     expression.source +
     '||' +
     expression.flags.split('').sort().join('')
 )
+/**
+ * Creates an indicator object which changes its identity whenever given
+ * properties or callbacks change.
+ * @param properties - Component properties to observe.
+ * @returns Memorized object identity changing on property changes.
+ */
 export const usePropertiesChangedIndicator = <Type = unknown>(
     properties: Properties<Type>
 ) =>

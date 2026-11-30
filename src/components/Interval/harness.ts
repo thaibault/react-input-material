@@ -9,6 +9,11 @@ import {formatEndUserTime} from 'react-generic-tools/endToEndTestHelper.js'
 
 import {textInput} from '../TextInput/harness'
 
+/**
+ * Creates a test harness to interact with an interval component.
+ * @param parent - Locator of the interval component.
+ * @returns Locators and helpers to fill and query start and end inputs.
+ */
 export const intervalInput = (parent: Locator) => {
     const startInput = textInput(parent.locator('.interval__start'))
     const endInput = textInput(parent.locator('.interval__end'))

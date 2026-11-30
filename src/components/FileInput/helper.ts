@@ -174,16 +174,30 @@ export const determineValidationState = <
     Type extends Value = Value,
     P extends DefaultProperties<Type> = DefaultProperties<Type>
 >(properties: P, invalidName: boolean, currentState: ModelState): boolean => {
+    /**
+     * Checks whether the file exceeds the configured maximum size.
+     * @returns A boolean indicating whether the maximum size is violated.
+     */
     const invalidMaximumSize = (): boolean => (
         typeof properties.model.maximumSize === 'number' &&
         properties.model.maximumSize <
         ((properties.model.value?.blob as Blob | null)?.size || 0)
     )
+    /**
+     * Checks whether the file falls below the configured minimum size.
+     * @returns A boolean indicating whether the minimum size is violated.
+     */
     const invalidMinimumSize = (): boolean => (
         typeof properties.model.minimumSize === 'number' &&
         properties.model.minimumSize >
         ((properties.model.value?.blob as Blob | null)?.size || 0)
     )
+    /**
+     * Checks whether the file's content type does not match one of the
+     * configured content type patterns.
+     * @returns A boolean indicating whether the content type pattern is
+     * violated.
+     */
     const invalidContentTypePattern = (): boolean => (
         Boolean(properties.model.contentTypePattern) &&
         typeof (properties.model.value?.blob as Blob | null)?.type ===
@@ -200,6 +214,12 @@ export const determineValidationState = <
                 )
             )
     )
+    /**
+     * Checks whether the file's content type matches one of the configured
+     * inverted content type patterns.
+     * @returns A boolean indicating whether the inverted content type pattern
+     * is violated.
+     */
     const invalidInvertedContentTypePattern = (): boolean => (
         Boolean(
             properties.model.invertedContentTypePattern
@@ -295,6 +315,12 @@ export const readBinaryDataIntoText = (
         )
     })
 /// endregion
+/**
+ * Creates an indicator object which changes its identity whenever a file input
+ * specific or base property changes.
+ * @param properties - Component properties to observe.
+ * @returns Memorized object identity changing on property changes.
+ */
 export const usePropertiesChangedIndicator = <Type extends Value = Value>(
     properties: Properties<Type>
 ) =>

@@ -7,6 +7,11 @@ import type {Locator} from 'playwright-core'
 
 import {timeout} from 'clientnode'
 
+/**
+ * Creates a test harness to interact with a text input component.
+ * @param parent - Locator of the text input component.
+ * @returns Locators and helpers to fill, select and toggle editors.
+ */
 export const textInput = (parent: Locator) => {
     const inputNode = parent.locator('input, textarea')
     const richInputNode = parent.locator('[contenteditable]')
@@ -24,6 +29,10 @@ export const textInput = (parent: Locator) => {
         the editor (which brings its own hidden textarea) is already mounted.
         So wait until only one input node remains.
     */
+    /**
+     * Waits until only one input node remains.
+     * @returns A promise resolving when a single input node is left.
+     */
     const waitForSingleInput = async () => {
         while (await inputNode.count() > 1)
             await timeout(20)
@@ -37,6 +46,12 @@ export const textInput = (parent: Locator) => {
         '.mdc-menu-surface--animating-open, ' +
         '.mdc-menu-surface--animating-closed'
     ))
+    /**
+     * Opens or closes the selection menu and waits for its animation to
+     * finish.
+     * @param open - Indicates whether the menu should be opened or closed.
+     * @returns A promise resolving when the menu has the requested state.
+     */
     const setMenuOpen = async (open: boolean) => {
         while (await result.isMenuOpen() !== open) {
             await selectedItemNode.click()

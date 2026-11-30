@@ -58,8 +58,20 @@ const WITHOUT_FLOAT_PARSE = {
     ...TRANSFORMER, float: {...TRANSFORMER.float, parse: undefined}
 } as unknown as DataTransformation
 
+/**
+ * Converts given local date time components into seconds since epoch.
+ * @param parameters - Date constructor arguments (year, month, ...).
+ * @returns Number of seconds.
+ */
 const toLocalSeconds = (...parameters: [number, number, ...Array<number>]) =>
     new Date(...parameters).getTime() / 1000
+/**
+ * Converts given local time into seconds since epoch on the zero date.
+ * @param hours - Hours to set.
+ * @param minutes - Minutes to set.
+ * @param seconds - Seconds to set.
+ * @returns Number of seconds.
+ */
 const toLocalTimeSeconds = (
     hours: number, minutes: number, seconds = 0
 ): number => {

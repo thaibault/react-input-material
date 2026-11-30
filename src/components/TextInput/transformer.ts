@@ -21,6 +21,11 @@ import type {DefaultProperties, DataTransformation} from './type'
 
 import {TextInput} from '.'
 // endregion
+/**
+ * Converts infinite or invalid edge values into a human readable string.
+ * @param value - Value to convert.
+ * @returns Description of an edge value or "null" for regular values.
+ */
 const convertEdgeValueToString = (
     value: Date | number | string
 ): null | string => {
@@ -42,13 +47,28 @@ const convertEdgeValueToString = (
     parser interprets any text suffixed with ".000Z" as a date in year 2000.
 */
 const DATE_TIME_INPUT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
+/**
+ * Parses a native date time input representation as UTC.
+ * @param value - Date time input representation.
+ * @returns Milliseconds since epoch or "NaN" if given value does not match.
+ */
 const parseDateTimeInputAsUTC = (value: string): number => {
     const match = DATE_TIME_INPUT_PATTERN.exec(value)
 
     return match ? Date.parse(`${value}${match[1] ? '' : ':00'}.000Z`) : NaN
 }
+/**
+ * Converts given UTC seconds into an ISO string.
+ * @param value - Seconds since epoch.
+ * @returns ISO date time string.
+ */
 const utcSecondsToISOString = (value: number): string =>
     (new Date(Math.round(value * 1000))).toISOString()
+/**
+ * Converts date objects into seconds and keeps other representations.
+ * @param value - Date, number or string representation.
+ * @returns Number of seconds or given value.
+ */
 const normalizeDateRepresentation = (
     value: Date | number | string
 ): number | string => {

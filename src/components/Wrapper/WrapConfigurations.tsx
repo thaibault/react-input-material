@@ -80,6 +80,20 @@ export function createWrapConfigurationsComponent<
 ): FunctionComponent<
     FirstParameter<Type> & ConfigurationProperties & {theme?: ThemePropT}
 > {
+    /**
+     * Renders the wrapped component with forwarded reference and theme and
+     * wraps it with configured strict mode, tooltip and theme provider.
+     * @param properties - Component properties. Remaining properties are
+     * forwarded to the wrapped component.
+     * @param properties.strict - Indicates whether to render in strict mode.
+     * @param properties.theme - Theme to apply if theme wrapping is enabled.
+     * @param properties.themeConfiguration - Optional theme configurations.
+     * @param properties.tooltip - Optional tooltip to show on hover.
+     * @param properties.wrap - Indicates whether to merge theme styles into
+     * the child instead of injecting a wrapper.
+     * @param reference - Optional reference to forward.
+     * @returns Wrapped component.
+     */
     const component: FunctionComponent<
         FirstParameter<Type> &
         ConfigurationProperties &

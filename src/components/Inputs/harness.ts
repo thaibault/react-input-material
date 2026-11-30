@@ -5,6 +5,11 @@
 
 import type {Locator} from 'playwright-core'
 
+/**
+ * Creates a test harness to interact with an inputs component.
+ * @param parent - Locator of the inputs component.
+ * @returns Locators and helpers to add and remove items.
+ */
 export const inputsInput = (parent: Locator) => {
     const addButton = parent.locator('.inputs__add__button')
     const removeButtons = parent.locator('.inputs__item__remove')
