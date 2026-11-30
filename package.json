@@ -676,7 +676,7 @@
     "clientnode": "^4.0.1533",
     "core-js": "^3.51.0",
     "css-loader": "^7.1.5",
-    "cssnano": "^9.9.0",
+    "cssnano": "^10.0.0",
     "eslint": "^10.15.0",
     "eslint-config-google": "^0.14.0",
     "eslint-plugin-jsdoc": "^65.5.6",
@@ -710,7 +710,7 @@
     "typescript-plugin-css-modules": "^5.3.1",
     "web-component-wrapper": "^0.0.625",
     "web-documentation": "^2.0.0",
-    "weboptimizer": "^4.0.126",
+    "weboptimizer": "^4.0.127",
     "webpack": "5.113.0",
     "webpack-cli": "7.3.1",
     "webpack-dev-server": "^6.1.0"
@@ -1039,8 +1039,8 @@
       },
       "optimizer": {
         "cssnano": {
-          "#": "We have to add disable \"mergeRules\" since it removes some needed css directives otherwise.",
-          "__async_evaluate__": "self.debug ? null : {preset: ['default', {autoprefixer: false, discardUnused: !self.library, mergeRules: false}]}"
+          "#": "We have to disable rule merging since it removes some needed css directives otherwise.",
+          "__async_evaluate__": "self.debug ? null : {preset: 'default', options: {merge: {rules: false}}}"
         },
         "javaScript": {
           "minify": {
