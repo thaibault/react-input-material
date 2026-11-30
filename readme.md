@@ -31,6 +31,8 @@ Project Status
 [![deploy web documentation](https://img.shields.io/github/actions/workflow/status/thaibault/react-input-material/deploy-web-documentation.yaml?label=deploy%20web%20documentation&style=for-the-badge)](https://github.com/thaibault/react-input-material/actions/workflows/deploy-web-documentation.yaml)
 [![web documentation](https://img.shields.io/website-up-down-green-red/https/tsickert.com/react-input-material.svg?label=web-documentation&style=for-the-badge)](https://tsickert.com/react-input-material)
 
+[![Open in GitHub Codespaces](https://img.shields.io/badge/Open_in-GitHub_Codespaces-24292f?style=for-the-badge&logo=github)](https://codespaces.new/thaibault/react-input-material)
+
 
 <!--|deDE:Einsatzmöglichkeiten-->
 <!--|frFR:Cas d'utilisation-->
