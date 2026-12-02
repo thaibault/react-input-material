@@ -28,7 +28,7 @@ import {
     readBinaryDataIntoText
 } from '../components/FileInput/helper'
 import type {
-    DefaultProperties, ModelState, Value
+    DefaultProperties, ModelState
 } from '../components/FileInput/type'
 import {RepresentationType} from '../components/FileInput/type'
 // endregion
@@ -123,11 +123,11 @@ describe('FileInput/helper', () => {
         })
     })
     test('deriveBase64String', async () => {
-        await expect(deriveBase64String({blob: new Blob(['abc'])} as Value))
+        await expect(deriveBase64String({blob: new Blob(['abc'])}))
             .resolves.toStrictEqual('YWJj')
-        await expect(deriveBase64String({source: 'abc'} as Value))
+        await expect(deriveBase64String({source: 'abc'}))
             .resolves.toStrictEqual('YWJj')
-        await expect(deriveBase64String({} as Value)).rejects.toThrow(
+        await expect(deriveBase64String({})).rejects.toThrow(
             'Base 64 string could not be determined.'
         )
     })

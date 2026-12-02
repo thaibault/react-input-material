@@ -100,11 +100,11 @@ export const MenuInner = function(
                 onSelect={properties.onSelect as RMWCMenuProps['onSelect']}
                 open={properties.open}
             >{properties.options.map((item, index: number) =>
-                <MenuItem
-                    className={properties.itemClassNames?.join(' ')}
-                    key={index}
-                >{item}</MenuItem>
-            )}</RMWCMenu>
+                    <MenuItem
+                        className={properties.itemClassNames?.join(' ')}
+                        key={index}
+                    >{item}</MenuItem>
+                )}</RMWCMenu>
         }
     </MenuSurfaceAnchor>
 }

@@ -537,7 +537,7 @@ export const getConsolidatedProperties = <
  */
 export function getLabelAndValues(
     selection?: NormalizedSelection | null
-): [Array<ReactNode | string>, Array<unknown>] {
+): [Array<string>, Array<unknown>] {
     if (Array.isArray(selection)) {
         const labels: Array<string> = []
         const values: Array<unknown> = []

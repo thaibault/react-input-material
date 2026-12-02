@@ -17,7 +17,7 @@
 */
 // region imports
 import type {Mapping} from 'clientnode'
-import type  {ForwardedRef, ReactElement} from 'react'
+import type {ForwardedRef, ReactElement} from 'react'
 
 import type {MDCTextFieldFoundation} from '@material/textfield'
 import type {TextFieldHelperTextProps} from '@rmwc/textfield'

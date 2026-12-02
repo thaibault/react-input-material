@@ -78,7 +78,7 @@ export const Checkbox = forwardRef((
             onClick={properties.onClick}
             onFocus={properties.onFocus}
 
-            value={String(properties.value as unknown)}
+            value={String(properties.value)}
 
             ref={setBaseReference}
             foundationRef={setFoundationReference}

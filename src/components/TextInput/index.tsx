@@ -42,7 +42,6 @@ import type {
 import type {
     IconProperties,
     InputReference,
-    LowLevelBaseComponentProperties,
     MenuReference,
     TextAreaProperties,
     TextAreaReference,
@@ -224,7 +223,7 @@ export const TextInputInner = function<Type = unknown>(
 
                 onChangeValue(parseValue<Type>(
                     properties,
-                    properties.default as Type,
+                    properties.default,
                     TextInput.transformer,
                     !controlled && properties.model.trim
                 ))
@@ -572,8 +571,7 @@ export const TextInputInner = function<Type = unknown>(
     ): Properties<Type> => {
         const result: Properties<Type> =
             getBaseConsolidatedProperties<Props<Type>, Properties<Type>>(
-                mapPropertiesAndValidationStateIntoModel(properties) as
-                    Props<Type>
+                mapPropertiesAndValidationStateIntoModel(properties)
             )
 
         if (['plain', 'text'].includes(result.editor))
@@ -645,8 +643,7 @@ export const TextInputInner = function<Type = unknown>(
                         ] as DataTransformSpecification<Type> | null
                     ) ||
                     {},
-                    givenProperties.transformer as
-                        DataTransformSpecification<Type>
+                    givenProperties.transformer
                 )
             } :
             TextInput.transformer
@@ -656,8 +653,7 @@ export const TextInputInner = function<Type = unknown>(
     if (givenProperties.selection || givenProperties.model?.selection)
         selection =
             givenProperties.selection ||
-            givenProperties.model?.selection as
-                SelectionDefinition
+            givenProperties.model?.selection
     if (
         !selection &&
         (givenProperties.type || givenProperties.model?.type) === 'boolean'
@@ -683,7 +679,7 @@ export const TextInputInner = function<Type = unknown>(
         () => ({
             modelState: {...TextInput.defaultModelState},
             representation: determineInitialRepresentation<Type>(
-                givenProperties as DefaultProperties<Type>,
+                givenProperties,
                 TextInput.defaultProperties as
                     unknown as
                     DefaultProperties<Type>,
@@ -762,7 +758,7 @@ export const TextInputInner = function<Type = unknown>(
                 if (
                     event.relatedTarget &&
                     wrapperReference?.contains(
-                        event.relatedTarget as unknown as Node
+                        event.relatedTarget
                     )
                 )
                     return oldValueState
@@ -951,7 +947,7 @@ export const TextInputInner = function<Type = unknown>(
                         null as Type :
                         target.value as Type
                 else
-                    properties.value = eventOrValue as Type
+                    properties.value = eventOrValue
             } else
                 properties.value = eventOrValue as Type
 
@@ -1015,7 +1011,7 @@ export const TextInputInner = function<Type = unknown>(
                     onChange(event)
 
                     if (determineValidationState<Type>(
-                        properties as DefaultProperties<Type>,
+                        properties,
                         oldValueState.modelState
                     ))
                         stateChanged = true
@@ -1129,10 +1125,10 @@ export const TextInputInner = function<Type = unknown>(
                 const result: (
                     Properties['selection'] | Promise<Properties['selection']>
                     ) = properties.suggestionCreator({
-                    abortController,
-                    properties,
-                    query: properties.representation as string
-                })
+                        abortController,
+                        properties,
+                        query: properties.representation as string
+                    })
 
                 if ((result as Promise<Properties['selection']> | null)?.then) {
                     setSelection((
@@ -1373,7 +1369,7 @@ export const TextInputInner = function<Type = unknown>(
             if (!representationControlled)
                 state.representation = properties.representation
             if (!controlled)
-                state.value = properties.value as null | Type
+                state.value = properties.value
 
             return {
                 properties,
@@ -1407,8 +1403,7 @@ export const TextInputInner = function<Type = unknown>(
         domNodeProperties: properties.domNodeProperties,
 
         onClick,
-        onFocus: triggerOnFocusAndOpenSuggestions as
-            LowLevelBaseComponentProperties['onFocus'],
+        onFocus: triggerOnFocusAndOpenSuggestions,
 
         disabled: properties.disabled,
         invalid: (
@@ -1504,11 +1499,11 @@ export const TextInputInner = function<Type = unknown>(
                 !properties.representation ||
                 properties.suggestionCreator ||
                 suggestionMatches(
-                    suggestion as string, properties.representation as string
+                    suggestion, properties.representation as string
                 )
             ) {
                 const marked = (mark(
-                    String(suggestion),
+                    suggestion,
                     (
                         properties.representation as string | null
                     )?.split(' ') || '',
@@ -1840,9 +1835,7 @@ export const TextInputInner = function<Type = unknown>(
                             }
 
                             ref={
-                                setInputReference as
-                                    unknown as
-                                    RefObject<CodeMirrorReference>
+                                setInputReference
                             }
                         />,
                         isAdvancedEditor
@@ -1865,9 +1858,7 @@ export const TextInputInner = function<Type = unknown>(
                         }
 
                         ref={
-                            setInputReference as
-                                unknown as
-                                RefObject<TipTapReference>
+                            setInputReference
                         }
                     />
                 }</Suspense> :
@@ -1939,13 +1930,10 @@ export const TextInputInner = function<Type = unknown>(
                                 {...typeTextInputProperties as
                                     Partial<TypeTextInputProperties<string>>
                                 }
-                                {...typeTextConstraints as
-                                    Partial<TypeTextInputProperties<string>>
+                                {...typeTextConstraints
                                 }
 
-                                ref={setInputReference as
-                                    unknown as
-                                    RefObject<TextAreaReference>
+                                ref={setInputReference
                                 }
 
                                 onChange={
@@ -2016,7 +2004,7 @@ TextInput.defaultProperties = {
     model: {
         ...defaultProperties.model,
         // Trigger initial determination.
-        state: undefined as unknown as ModelState,
+        state: undefined,
         value: undefined
     },
     representation: undefined,

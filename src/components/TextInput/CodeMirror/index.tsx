@@ -18,7 +18,6 @@
 */
 // region imports
 import type {FocusEvent, ForwardedRef, ReactElement} from 'react'
-import type {LanguageSupport} from '@codemirror/language'
 import type {Extension, Transaction} from '@codemirror/state'
 import type {KeyBinding} from '@codemirror/view'
 
@@ -107,7 +106,15 @@ export const CSS_CLASS_NAMES = cssClassNames
  * @param name - Mode name to determine language support for.
  * @returns Language support or "undefined" if not supported.
  */
-export const determineMode = (name?: string): LanguageSupport | undefined => {
+export const determineMode = (
+    name?: string
+): (
+    /*
+        NOTE: Language packages may bring their own "@codemirror/language"
+        version (all of them resolve to the same one here).
+    */
+    ReturnType<typeof css> | undefined
+) => {
     if (!name)
         return undefined
 

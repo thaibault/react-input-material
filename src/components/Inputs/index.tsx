@@ -108,7 +108,7 @@ const getPrototype = function<T, P extends PropertiesItem<T>>(
             (properties.default as Array<T>)[0] :
             {}
         )
-    } as Partial<P>
+    }
 }
 /**
  * Maps given nested input properties to their values.
@@ -401,12 +401,12 @@ export const InputsInner = function<
             })
 
             triggerOnChange(
-                values, event as unknown as GenericEvent, newProperties
+                values, event, newProperties
             )
 
             const result = triggerOnChangeValue(
                 values,
-                event as unknown as GenericEvent,
+                event,
                 (newProperties.value ?? newProperties.model?.value ?? null) as T
             )
 
@@ -430,10 +430,10 @@ export const InputsInner = function<
         (event?: SyntheticEvent) => {
             setValues((values: Array<T> | null): Array<T> | null => {
                 values = triggerOnChangeValue(
-                    values, event as unknown as GenericEvent, null as T, index
+                    values, event, null as T, index
                 )
                 triggerOnChange(
-                    values, event as unknown as GenericEvent, undefined, index
+                    values, event, undefined, index
                 )
                 return values
             })

@@ -164,9 +164,7 @@ export const FileInputInner = function<Type extends Value = Value>(
             result,
             Boolean(
                 (
-                    nameInputReference?.properties?.invalid as
-                        unknown as
-                        boolean | undefined
+                    nameInputReference?.properties?.invalid
                 ) ??
                 result.model.fileName.state?.invalid ??
                 result.model.state?.invalidName
@@ -373,7 +371,7 @@ export const FileInputInner = function<Type extends Value = Value>(
                         Workaround since "Type" isn't identified as subset of
                         "RecursivePartial<Type>" yet.
                     */
-                    properties as unknown as Props<Type>
+                    properties
                 )
             // NOTE: Avoid recursive merging of deprecated value properties.
             delete properties.model.value
@@ -436,9 +434,7 @@ export const FileInputInner = function<Type extends Value = Value>(
                                 onChangeValue,
                                 default: properties.value.name
                             },
-                            properties as
-                                Omit<Properties<Type>, 'value'> &
-                                {value: Type & {name: string}}
+                            properties
                         )?.value ||
                         blob.name
                 } else
@@ -506,7 +502,7 @@ export const FileInputInner = function<Type extends Value = Value>(
                 onChange(event)
 
                 if (determineValidationState<Type>(
-                    properties as DefaultProperties<Type>,
+                    properties,
                     nameInputReference?.properties?.invalid || false,
                     oldValueState.modelState
                 ))
@@ -962,9 +958,7 @@ export const FileInputInner = function<Type extends Value = Value>(
 
                             triggerInitialPropertiesConsolidation
                         },
-                        properties as
-                            Omit<Properties<Type>, 'value'> &
-                            {value: Type & {name: string}}
+                        properties
                     )}
                 /> :
                 ''

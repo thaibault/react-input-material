@@ -19,10 +19,6 @@
 import type {Mapping, ValueOf} from 'clientnode'
 import type BasePropertyTypes from 'clientnode/property-types'
 import type {ValidationMap, Validator} from 'clientnode/property-types'
-import type {
-    // NOTE: can be "RefObject" directly when migrated to react19.
-    MutableRefObject as RefObject
-} from 'react'
 import type {GenericEvent} from 'react-generic-tools/type'
 import type {
     ComponentAdapter, PropertiesValidationMap
@@ -185,14 +181,14 @@ export const propertyTypes: PropertiesValidationMap = {
             end: oneOfType<Validator<unknown>>([
                 number,
                 string,
-                shape<ValidationMap<ValueOf<typeof BasePropertyTypes>>>(
+                shape(
                     textInputPropertyTypes
                 )
             ]),
             start: oneOfType<Validator<unknown>>([
                 number,
                 string,
-                shape<ValidationMap<ValueOf<typeof BasePropertyTypes>>>(
+                shape(
                     textInputPropertyTypes
                 )
             ])

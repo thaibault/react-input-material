@@ -102,18 +102,18 @@ export const VIDEO_CONTENT_TYPE_REGULAR_EXPRESSION = new RegExp(
 export const preserveStaticFileBaseNameInputGenerator = <
     Type extends Value = Value, MediaTag extends ElementType = 'div'
 >(
-    prototype: Props<string>, {name, value}: Properties<Type, MediaTag>
-): Props<string> => ({
-    ...prototype,
-    disabled: true,
-    value:
+        prototype: Props<string>, {name, value}: Properties<Type, MediaTag>
+    ): Props<string> => ({
+        ...prototype,
+        disabled: true,
+        value:
         name +
         (value?.name?.includes('.') ?
             value.name.substring(value.name.lastIndexOf('.'))
                 .toLowerCase() :
             ''
         )
-})
+    })
 /**
  * Determines files content type for given file input properties.
  * @param properties - File input properties to analyze.
@@ -258,13 +258,13 @@ export const determineValidationState = <
 export const deriveBase64String = <Type extends Value = Value>(
     value: Type
 ): Promise<string> =>
-    value.blob ?
-        blobToBase64String(value.blob as Blob) :
-        value.source ?
-            Promise.resolve(Buffer.from(value.source).toString('base64')) :
-            Promise.reject(
-                new Error('Base 64 string could not be determined.')
-            )
+        value.blob ?
+            blobToBase64String(value.blob as Blob) :
+            value.source ?
+                Promise.resolve(Buffer.from(value.source).toString('base64')) :
+                Promise.reject(
+                    new Error('Base 64 string could not be determined.')
+                )
 
 /**
  * Read text from given binary data with given encoding.
@@ -324,35 +324,37 @@ export const readBinaryDataIntoText = (
 export const usePropertiesChangedIndicator = <Type extends Value = Value>(
     properties: Properties<Type>
 ) =>
-    useMemorizedValue(
-        {},
+        useMemorizedValue(
+            {},
 
-        useBasePropertiesChangedIndicator<Type>(
+            useBasePropertiesChangedIndicator<Type>(
             properties as unknown as BaseProperties<Type>
-        ),
+            ),
 
-        JSON.stringify(properties.model.fileName),
-        properties.model.fileName.pattern instanceof RegExp ?
-            hashRegularExpression(properties.model.fileName.pattern) :
-            properties.model.fileName.pattern,
-        properties.model.fileName.invertedPattern instanceof RegExp ?
-            hashRegularExpression(properties.model.fileName.invertedPattern) :
-            properties.model.fileName.invertedPattern,
+            JSON.stringify(properties.model.fileName),
+            properties.model.fileName.pattern instanceof RegExp ?
+                hashRegularExpression(properties.model.fileName.pattern) :
+                properties.model.fileName.pattern,
+            properties.model.fileName.invertedPattern instanceof RegExp ?
+                hashRegularExpression(
+                    properties.model.fileName.invertedPattern
+                ) :
+                properties.model.fileName.invertedPattern,
 
-        properties.children,
+            properties.children,
 
-        properties.contentTypePattern instanceof RegExp ?
-            hashRegularExpression(properties.contentTypePattern) :
-            properties.contentTypePattern,
-        properties.invertedContentTypePattern instanceof RegExp ?
-            hashRegularExpression(properties.invertedContentTypePattern) :
-            properties.invertedContentTypePattern,
+            properties.contentTypePattern instanceof RegExp ?
+                hashRegularExpression(properties.contentTypePattern) :
+                properties.contentTypePattern,
+            properties.invertedContentTypePattern instanceof RegExp ?
+                hashRegularExpression(properties.invertedContentTypePattern) :
+                properties.invertedContentTypePattern,
 
-        properties.deleteButton,
-        properties.downloadButton,
-        properties.editButton,
-        properties.newButton,
+            properties.deleteButton,
+            properties.downloadButton,
+            properties.editButton,
+            properties.newButton,
 
-        properties.generateFileNameInputProperties
-    )
+            properties.generateFileNameInputProperties
+        )
 // endregion

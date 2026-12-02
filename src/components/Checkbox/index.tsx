@@ -529,7 +529,7 @@ Checkbox.defaultProperties = {
     model: {
         ...defaultProperties.model,
         // Trigger initial determination.
-        state: undefined as unknown as ModelState,
+        state: undefined,
         value: undefined
     },
     value: undefined

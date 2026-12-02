@@ -301,7 +301,7 @@ describe('TextInput/transformer', () => {
                 WITHOUT_TIME_LOCAL_PARSE
             ]
         ] as Array<[AnyFunction, number | string, DataTransformation]>)
-            expect(() => transform(value, transformation, {}))
+            expect((): unknown => transform(value, transformation, {}))
                 .toThrow(/^Missing .+ transformation configured/)
         /* eslint-enable @typescript-eslint/no-non-null-assertion */
     })

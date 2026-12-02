@@ -35,7 +35,7 @@ describe('TextInput/helper', () => {
             pattern: 'x',
             state,
             value: 'abc'
-        }} as unknown as DefaultProperties<string>
+        }} as unknown as DefaultProperties
 
         expect(determineValidationState(properties, state))
             .toStrictEqual(true)

@@ -163,7 +163,7 @@ CommonBaseModel<T>, ModelState {
     showInitialValidationState: boolean
     showValidationState: boolean
 
-    tooltip: string
+    tooltip?: string
 
     triggerInitialPropertiesConsolidation: boolean
 }

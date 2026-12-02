@@ -18,7 +18,7 @@
 // region imports
 import type {Mapping, ValueOf} from 'clientnode'
 import type BasePropertyTypes from 'clientnode/property-types'
-import type {Requireable, ValidationMap} from 'clientnode/property-types'
+import type {Requireable} from 'clientnode/property-types'
 import type {
     ElementType,
     ForwardRefExoticComponent,
@@ -230,7 +230,7 @@ export const modelPropertyTypes: ValidationMapping = {
     ...baseModelPropertyTypes,
     ...dedicatedPropertyTypes,
 
-    fileName: shape<ValidationMap<ValueOf<typeof BasePropertyTypes>>>(
+    fileName: shape(
         textInputPropertyTypes
     )
 } as const
@@ -261,7 +261,7 @@ export const propertyTypes: ValidationMapping = {
     maximumSizeText: string,
     minimumSizeText: string,
 
-    model: shape<ValidationMap<ValueOf<typeof BasePropertyTypes>>>(
+    model: shape(
         modelPropertyTypes
     ),
 

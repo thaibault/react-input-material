@@ -68,10 +68,11 @@ export const IS_BROWSER = !(
 export const UseAnimations: (
     null | typeof Dummy | typeof ReactUseAnimations | undefined
 ) = IS_BROWSER ?
+    // NOTE: Optional modules may be missing in the browser.
     (
         ReactUseAnimations as
             unknown as
-            {default?: null | typeof ReactUseAnimations}
+            null | undefined | {default?: null | typeof ReactUseAnimations}
     )?.default ?? ReactUseAnimations :
     null
 export const lockAnimation: (
@@ -80,6 +81,8 @@ export const lockAnimation: (
     IS_BROWSER ?
         (ReactUseAnimationsLockAnimation as
             unknown as
+            null |
+            undefined |
             {default?: null | typeof ReactUseAnimationsLockAnimation}
         )?.default ?? ReactUseAnimationsLockAnimation :
         null
@@ -89,6 +92,8 @@ export const plusToXAnimation: (
     IS_BROWSER ?
         (ReactUseAnimationsPlusToXAnimation as
             unknown as
+            null |
+            undefined |
             {default?: null | typeof ReactUseAnimationsPlusToXAnimation}
         )?.default ?? ReactUseAnimationsPlusToXAnimation :
         null
@@ -216,25 +221,25 @@ export function suggestionMatches(
 export const usePropertiesChangedIndicator = <Type = unknown>(
     properties: Properties<Type>
 ) =>
-    useMemorizedValue(
-        {},
+        useMemorizedValue(
+            {},
 
-        useBasePropertiesChangedIndicator<Type>(
+            useBasePropertiesChangedIndicator<Type>(
             properties as unknown as BaseProperties<Type>
-        ),
+            ),
 
-        properties.pattern instanceof RegExp ?
-            hashRegularExpression(properties.pattern) :
-            properties.pattern,
-        properties.invertedPattern instanceof RegExp ?
-            hashRegularExpression(properties.invertedPattern) :
-            properties.invertedPattern,
+            properties.pattern instanceof RegExp ?
+                hashRegularExpression(properties.pattern) :
+                properties.pattern,
+            properties.invertedPattern instanceof RegExp ?
+                hashRegularExpression(properties.invertedPattern) :
+                properties.invertedPattern,
 
-        properties.onChangeEditorIsActive,
-        properties.onKeyDown,
-        properties.onKeyUp,
-        properties.onSelect,
-        properties.onSelectionChange,
-        properties.suggestionCreator
-    )
+            properties.onChangeEditorIsActive,
+            properties.onKeyDown,
+            properties.onKeyUp,
+            properties.onSelect,
+            properties.onSelectionChange,
+            properties.suggestionCreator
+        )
 // endregion

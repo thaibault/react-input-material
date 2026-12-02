@@ -143,7 +143,8 @@ export const TRANSFORMER: DataTransformation = {
                         'Datetime formatting depends on it.'
                     )
 
-                value = transformation.datetime.parse(
+                // NOTE: Assertion is needed to narrow down the variable type.
+                const parsedValue = transformation.datetime.parse(
                     value,
                     {
                         ...transformation,
@@ -151,6 +152,7 @@ export const TRANSFORMER: DataTransformation = {
                     },
                     configuration
                 ) as number
+                value = parsedValue
             }
 
             const edgeValueDescription = convertEdgeValueToString(value)
@@ -210,7 +212,8 @@ export const TRANSFORMER: DataTransformation = {
                         'configured. Datetime local formatting depends on.'
                     )
 
-                value = transformation['datetime-local'].parse(
+                // NOTE: Assertion is needed to narrow down the variable type.
+                const parsedValue = transformation['datetime-local'].parse(
                     value,
                     {
                         ...transformation,
@@ -218,6 +221,7 @@ export const TRANSFORMER: DataTransformation = {
                     },
                     configuration
                 ) as number
+                value = parsedValue
             }
 
             const edgeValueDescription = convertEdgeValueToString(value)
@@ -326,7 +330,8 @@ export const TRANSFORMER: DataTransformation = {
                         'configured. Date local formatting depends on it.'
                     )
 
-                value = transformation['datetime-local'].parse(
+                // NOTE: Assertion is needed to narrow down the variable type.
+                const parsedValue = transformation['datetime-local'].parse(
                     value,
                     {
                         ...transformation,
@@ -334,6 +339,7 @@ export const TRANSFORMER: DataTransformation = {
                     },
                     configuration
                 ) as number
+                value = parsedValue
             }
 
             const edgeValueDescription = convertEdgeValueToString(value)
@@ -364,7 +370,8 @@ export const TRANSFORMER: DataTransformation = {
                     'Date local parsing depends on.'
                 )
 
-            value = transformation.datetime.parse(
+            // NOTE: Assertion is needed to narrow down the variable type.
+            const parsedValue = transformation.datetime.parse(
                 value,
                 {
                     ...transformation,
@@ -372,6 +379,7 @@ export const TRANSFORMER: DataTransformation = {
                 },
                 configuration
             ) as number
+            value = parsedValue
 
             const isRoundedToDay = (value % (24 * 60 ** 2)) === 0
             // NOTE: We need to re-apply sliced time for formatting.
@@ -405,7 +413,8 @@ export const TRANSFORMER: DataTransformation = {
                         'Time formatting depends on it.'
                     )
 
-                value = transformation.datetime.parse(
+                // NOTE: Assertion is needed to narrow down the variable type.
+                const parsedValue = transformation.datetime.parse(
                     value,
                     {
                         ...transformation,
@@ -413,6 +422,7 @@ export const TRANSFORMER: DataTransformation = {
                     },
                     configuration
                 ) as number
+                value = parsedValue
             }
 
             if (value === Infinity)
@@ -513,7 +523,8 @@ export const TRANSFORMER: DataTransformation = {
                         'configured. Time local formatting depends on it.'
                     )
 
-                value = transformation['time-local'].parse(
+                // NOTE: Assertion is needed to narrow down the variable type.
+                const parsedValue = transformation['time-local'].parse(
                     value,
                     {
                         ...transformation,
@@ -521,6 +532,7 @@ export const TRANSFORMER: DataTransformation = {
                     },
                     configuration
                 ) as number
+                value = parsedValue
             }
 
             if (value === Infinity)
