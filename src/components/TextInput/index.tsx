@@ -37,7 +37,6 @@ import type {
     InputReference,
     MenuReference,
     TextAreaProperties,
-    TextAreaReference,
     TextFieldProperties,
     TextInputProperties,
     TypeTextInputProperties
@@ -52,7 +51,6 @@ import type {
     CodeMirrorProperties as CodeEditorProperties,
     Component,
     DefaultProperties,
-    EditorReference,
     ModelState,
     Properties,
     Props,
@@ -61,9 +59,7 @@ import type {
     ValueState
 } from './type'
 
-import {
-    camelCaseToDelimited, copy, equals, extend, isObject, LOCALES
-} from 'clientnode'
+import {copy, equals, extend, isObject, LOCALES} from 'clientnode'
 
 import {
     forwardRef,
@@ -71,7 +67,6 @@ import {
     memo as memoize,
     Suspense,
     useCallback,
-    useEffect,
     useId,
     useImperativeHandle,
     useState
@@ -102,12 +97,18 @@ import {
     CSS_CLASS_NAMES,
     determineValidationState,
     preventEnterKeyPropagation,
-    TIPTAP_DEFAULT_OPTIONS,
     usePropertiesChangedIndicator
 } from './helper'
 import {
+    useDisabledSelectionKeyCapture,
+    useInitialPropertiesConsolidation,
+    useInitialSelectionAriaAttributes,
+    useInputAttributeSynchronization
+} from './lifecycle'
+import {
     determineControlState,
     determineEditor,
+    determineEditorProperties,
     determineTransformer,
     determineTypeConstraints,
     deriveMissingPropertiesFromState,
@@ -1036,189 +1037,17 @@ export const TextInputInner = function<Type = unknown>(
     const typeTextConstraints: Mapping<unknown> =
         determineTypeConstraints<Type>(properties, transformer)
     // region live-cycle
-    /// region input element property synchronization
-    /**
-     * Is triggered immediate after a re-rendering. Connects error message
-     * with input element.
-     */
-    useEffect(
-        () => {
-            if (inputReference?.input) {
-                let input = inputReference.input as
-                    HTMLElement |
-                    TextAreaReference |
-                    EditorReference |
-                    undefined
-
-                if (Object.prototype.hasOwnProperty.call(input, 'input')) {
-                    input =
-                        (input as Partial<TextAreaReference | EditorReference>)
-                            .input as
-                            HTMLElement | TextAreaReference | undefined
-                    if (
-                        input &&
-                        Object.prototype.hasOwnProperty.call(input, 'input')
-                    )
-                        input = (input as Partial<TextAreaReference>).input as
-                            HTMLElement
-                }
-
-                if (!input)
-                    return
-
-                const inputDomNode = input as HTMLElement
-
-                const determinedAttributes: Mapping<
-                    boolean | number | string
-                > = {}
-                const attributesToRemove: Array<string> = []
-
-                // Apply aria attributes regarding validation state.
-                if (properties.valid) {
-                    attributesToRemove.push('ariaErrormessage')
-                    attributesToRemove.push('ariaInvalid')
-                } else {
-                    determinedAttributes.ariaErrormessage =
-                        `${id}-error-message`
-                    determinedAttributes.ariaInvalid = 'true'
-                }
-
-                // Apply aria attributes regarding searching.
-                if (useSuggestions) {
-                    if (inputDomNode.getAttribute('type') !== 'search')
-                        determinedAttributes.role = 'searchbox'
-
-                    determinedAttributes.ariaAutocomplete =
-                        properties.searchSelection ? 'inline' : 'list'
-                } else {
-                    attributesToRemove.push('searchbox')
-                    attributesToRemove.push('ariaAutocomplete')
-                }
-
-                if (properties.showDeclaration)
-                    determinedAttributes.ariaDescribedby = `${id}-declaration`
-                else
-                    attributesToRemove.push('ariaDescribedby')
-
-                const attributes = {
-                    ...determinedAttributes, ...properties.attributes || {}
-                }
-
-                // Apply configured native input properties.
-                for (const [name, value] of Object.entries(attributes)) {
-                    const attributeName: string = camelCaseToDelimited(name)
-
-                    if (typeof value === 'boolean')
-                        if (value)
-                            inputDomNode.setAttribute(attributeName, '')
-                        else
-                            inputDomNode.removeAttribute(attributeName)
-                    else
-                        inputDomNode.setAttribute(attributeName, String(value))
-                }
-
-                for (const name of attributesToRemove) {
-                    const attributeName: string = camelCaseToDelimited(name)
-                    if (inputDomNode.hasAttribute(attributeName))
-                        inputDomNode.removeAttribute(attributeName)
-                }
-            }
-        },
-        [
-            inputReference?.input,
-            useSuggestions,
-            properties.searchSelection,
-            properties.showDeclaration,
-            properties.attributes
-        ]
+    useInputAttributeSynchronization<Type>(
+        inputReference, id, properties, useSuggestions
     )
-    /// endregion
-    /// region apply missing initial aria attribute regarding menu popup state.
-    /**
-     * Is triggered immediate after a re-rendering. Sets initial aria list box
-     * opening and hidden state.
-     */
-    useEffect(() => {
-        if (isSelection) {
-            const selectionWrapper: HTMLElement | null | undefined =
-                wrapperReference?.querySelector('[aria-haspopup="listbox"]')
-            if (selectionWrapper) {
-                if (!selectionWrapper.hasAttribute('aria-expanded'))
-                    selectionWrapper.setAttribute('aria-expanded', 'false')
-
-                const activeIcon: HTMLElement | null = selectionWrapper
-                    .querySelector('.mdc-select__dropdown-icon-active')
-                if (activeIcon && !activeIcon.hasAttribute('aria-hidden'))
-                    activeIcon.setAttribute('aria-hidden', 'true')
-
-                const inactiveIcon: HTMLElement | null = selectionWrapper
-                    .querySelector('.mdc-select__dropdown-icon-inactive')
-                if (inactiveIcon && !inactiveIcon.hasAttribute('aria-hidden'))
-                    inactiveIcon.setAttribute('aria-hidden', 'true')
-            }
-        }
-    })
-    /// endregion
-    /// region avoid accidentally opening select menu.
-    /**
-     * Is triggered immediate after a re-rendering. Captures key down events
-     * on disabled select fields.
-     * @returns Nothing.
-     */
-    useEffect((): undefined | (() => void) => {
-        if (isSelection) {
-            const selectionWrapper: HTMLElement | null | undefined =
-                wrapperReference?.querySelector('[aria-haspopup="listbox"]')
-            if (selectionWrapper) {
-                /**
-                 * Stops propagation of key down events while the select field
-                 * is disabled.
-                 * @param event - Keyboard event to handle.
-                 */
-                const handler = (event: KeyboardEvent) => {
-                    if (properties.disabled)
-                        event.stopPropagation()
-                }
-
-                selectionWrapper.addEventListener('keydown', handler, true)
-
-                return () => {
-                    selectionWrapper.removeEventListener(
-                        'keydown', handler, true
-                    )
-                }
-            }
-        }
-    })
-    /// endregion
-    useEffect(
-        () => {
-            if (properties.triggerInitialPropertiesConsolidation)
-                onChange(new Event(
-                    'genericInitialPropertiesConsolidation'
-                ) as unknown as GenericEvent)
-        },
-        []
+    useInitialSelectionAriaAttributes(isSelection, wrapperReference)
+    useDisabledSelectionKeyCapture<Type>(
+        isSelection, wrapperReference, properties
     )
+    useInitialPropertiesConsolidation<Type>(properties, onChange)
     // endregion
-    const editorProperties = {} as
-        CodeEditorProperties | RichTextEditorProperties
-    if (isAdvancedEditor)
-        if (
-            properties.editor.startsWith('code(') &&
-            properties.editor.endsWith(')')
-        ) {
-            const modeName = properties.editor.substring(
-                'code('.length, properties.editor.length - 1
-            )
-            if (modeName)
-                /*
-                    NOTE: The code editor determines its language support to
-                    load it only when needed.
-                */
-                editorProperties.editor = {modeName}
-        } else
-            editorProperties.editor = TIPTAP_DEFAULT_OPTIONS
+    const editorProperties: CodeEditorProperties | RichTextEditorProperties =
+        determineEditorProperties<Type>(properties, isAdvancedEditor)
     const iconPresetContext: IconPresetContext<Type> = {
         controlled,
         onChange,

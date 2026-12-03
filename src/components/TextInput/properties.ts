@@ -22,12 +22,14 @@ import type {Mapping} from 'clientnode'
 import type {TypeDefinition} from '../../type'
 
 import type {
+    CodeMirrorProperties as CodeEditorProperties,
     DataTransformation,
     DataTransformSpecification,
     DefaultProperties,
     ModelState,
     Properties,
     Props,
+    TiptapProperties as RichTextEditorProperties,
     ValueState
 } from './type'
 
@@ -41,7 +43,7 @@ import {
     parseValue
 } from '../../helper'
 
-import {determineValidationState} from './helper'
+import {determineValidationState, TIPTAP_DEFAULT_OPTIONS} from './helper'
 // endregion
 /**
  * Internal state values given properties fall back to.
@@ -316,4 +318,35 @@ export const determineTypeConstraints = <Type = unknown>(
     }
 
     return typeTextConstraints
+}
+/**
+ * Determines advanced editor configurations derived from the configured
+ * editor.
+ * @param properties - Consolidated properties.
+ * @param isAdvancedEditor - Whether an advanced editor is rendered.
+ * @returns Editor properties to pass to the advanced editor.
+ */
+export const determineEditorProperties = <Type = unknown>(
+    properties: Properties<Type>, isAdvancedEditor: boolean
+): CodeEditorProperties | RichTextEditorProperties => {
+    const editorProperties = {} as
+        CodeEditorProperties | RichTextEditorProperties
+    if (isAdvancedEditor)
+        if (
+            properties.editor.startsWith('code(') &&
+            properties.editor.endsWith(')')
+        ) {
+            const modeName = properties.editor.substring(
+                'code('.length, properties.editor.length - 1
+            )
+            if (modeName)
+                /*
+                    NOTE: The code editor determines its language support to
+                    load it only when needed.
+                */
+                editorProperties.editor = {modeName}
+        } else
+            editorProperties.editor = TIPTAP_DEFAULT_OPTIONS
+
+    return editorProperties
 }
