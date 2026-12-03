@@ -16,9 +16,14 @@ test(
         ).first())
 
         // when
+        /*
+            NOTE: Use fixed times within one day since an interval ending
+            after midnight would depend on the current time of day.
+        */
         const now = new Date()
+        now.setHours(10, 0, 0, 0)
         const later = new Date(now)
-        later.setHours(later.getHours() + 1)
+        later.setHours(11)
         const formattedStartTime = formatEndUserTime(now)
         const formattedEndTime = formatEndUserTime(later)
 
