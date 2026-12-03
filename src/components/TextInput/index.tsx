@@ -35,9 +35,7 @@ import type {
 } from 'react-transition-group/Transition'
 import type {PropertiesValidationMap} from 'web-component-wrapper/type'
 
-import type {
-    NormalizedSelection, SelectionDefinition, TypeDefinition
-} from '../../type'
+import type {NormalizedSelection, SelectionDefinition} from '../../type'
 
 import type {
     IconProperties,
@@ -58,10 +56,8 @@ import type {
     CodeMirrorProperties as CodeEditorProperties,
     Component,
     DataTransformation,
-    DataTransformSpecification,
     DefaultProperties,
     EditorReference,
-    Model,
     ModelState,
     NativeType,
     Properties,
@@ -106,14 +102,11 @@ import TextField from '#implementations/TextField'
 import Textarea from '#implementations/TextArea'
 
 import {
-    deriveMissingPropertiesFromState as deriveMissingBasePropertiesFromState,
     determineInitialValue,
     determineInitialRepresentation,
     formatValue,
-    getConsolidatedProperties as getBaseConsolidatedProperties,
     getLabelAndValues,
     getValueFromSelection,
-    mapPropertiesIntoModel,
     normalizeSelection,
     parseValue,
     renderMessage,
@@ -136,6 +129,14 @@ import {
     UseAnimations,
     usePropertiesChangedIndicator
 } from './helper'
+import {
+    determineControlState,
+    determineEditor,
+    determineTransformer,
+    determineTypeConstraints,
+    deriveMissingPropertiesFromState,
+    getConsolidatedProperties
+} from './properties'
 import TRANSFORMER from './transformer'
 import {
     defaultModelState, defaultProperties, propertyTypes, renderProperties
@@ -491,115 +492,6 @@ export const TextInputInner = function<Type = unknown>(
         return options as IconProperties | undefined
     }
     /// endregion
-    /// region property aggregation
-    /**
-     * Fills missing given properties from the current internal state.
-     */
-    const deriveMissingPropertiesFromState = () => {
-        if (givenProperties.editorIsActive === undefined)
-            givenProperties.editorIsActive = editorIsActive
-
-        if (givenProperties.hidden === undefined)
-            givenProperties.hidden = hidden
-
-        /*
-            NOTE: This logic is important to re-determine representation when a
-            new value is provided via properties.
-        */
-        if (givenProperties.representation === undefined)
-            givenProperties.representation = valueState.representation
-
-        if (givenProperties.showDeclaration === undefined)
-            givenProperties.showDeclaration = showDeclaration
-
-        deriveMissingBasePropertiesFromState<Props<Type>, ValueState<Type>>(
-            givenProperties, valueState
-        )
-
-        if (givenProperties.value === undefined) {
-            if (
-                givenProperties.representation === undefined &&
-                givenProperties.model?.value === undefined
-            )
-                givenProperties.representation = valueState.representation
-        } else if (
-            !representationControlled &&
-            givenProperties.value !== valueState.value
-        )
-            /*
-                NOTE: Set representation to "undefined" to trigger to derive
-                current representation from current value.
-            */
-            givenProperties.representation = undefined
-    }
-    /**
-     * Synchronizes property, state and model configuration:
-     * Properties overwrites default properties which overwrites default model
-     * properties.
-     * @param properties - Properties to merge.
-     * @returns Default properties.
-     */
-    const mapPropertiesAndValidationStateIntoModel = (
-        properties: Props<Type>
-    ): DefaultProperties<Type> => {
-        const result: DefaultProperties<Type> =
-            mapPropertiesIntoModel<Props<Type>, DefaultProperties<Type>>(
-                properties,
-                TextInput.defaultProperties.model as unknown as Model<Type>
-            )
-
-        result.model.value = parseValue<Type>(
-            result,
-            result.model.value,
-            transformer,
-            !controlled && properties.model?.trim
-        )
-
-        determineValidationState<Type>(
-            result, result.model.state as ModelState
-        )
-
-        return result
-    }
-    /**
-     * Calculate external properties (a set of all configurable properties).
-     * @param properties - Properties to merge.
-     * @returns External properties object.
-     */
-    const getConsolidatedProperties = (
-        properties: Props<Type>
-    ): Properties<Type> => {
-        const result: Properties<Type> =
-            getBaseConsolidatedProperties<Props<Type>, Properties<Type>>(
-                mapPropertiesAndValidationStateIntoModel(properties)
-            )
-
-        if (['plain', 'text'].includes(result.editor))
-            result.selectableEditor = false
-
-        // NOTE: If only an editor is specified it should be displayed.
-        if (!(result.selectableEditor || result.editor === 'plain'))
-            result.editorIsActive = true
-
-        if (typeof result.representation !== 'string')
-            result.representation = formatValue<Type>(
-                result,
-                result.value as null | Type,
-                transformer,
-                /*
-                    NOTE: Handle two cases:
-
-                    1. Representation has to be determined initially
-                       (-> usually no focus).
-                    2. Representation was set from the outside
-                       (-> usually no focus).
-                */
-                !result.focused
-            )
-
-        return result
-    }
-    /// endregion
     // endregion
     // region properties
     const givenProps: Props<Type> = translateKnownSymbols(props)
@@ -627,26 +519,8 @@ export const TextInputInner = function<Type = unknown>(
         givenProps
     )
 
-    const type: TypeDefinition =
-        givenProperties.type as keyof DataTransformation | null ||
-        givenProperties.model?.type ||
-        'string'
-    const transformer: DataTransformation =
-        givenProperties.transformer ?
-            {
-                ...TextInput.transformer,
-                [type as string]: extend<DataTransformSpecification<Type>>(
-                    true,
-                    copy(
-                        TextInput.transformer[
-                            type as keyof DataTransformation
-                        ] as DataTransformSpecification<Type> | null
-                    ) ||
-                    {},
-                    givenProperties.transformer
-                )
-            } :
-            TextInput.transformer
+    const {transformer} =
+        determineTransformer<Type>(givenProperties, TextInput.transformer)
     // region selection normalization
     let [selection, setSelection] =
         useState<AbortController | Properties['selection']>()
@@ -694,20 +568,21 @@ export const TextInputInner = function<Type = unknown>(
         NOTE: Sometimes we need real given properties or derived (default
         extended) "given" properties.
     */
-    const controlled: boolean =
-        !givenProperties.enforceUncontrolled &&
-        (
-            givenProps.model?.value !== undefined ||
-            givenProps.value !== undefined
-        ) &&
-        Boolean(givenProps.onChange || givenProps.onChangeValue)
-    const representationControlled: boolean =
-        controlled && givenProps.representation !== undefined
+    const {controlled, representationControlled} =
+        determineControlState<Type>(givenProps, givenProperties)
 
-    deriveMissingPropertiesFromState()
+    deriveMissingPropertiesFromState<Type>(
+        givenProperties,
+        {editorIsActive, hidden, showDeclaration, valueState},
+        representationControlled
+    )
 
-    const properties: Properties<Type> =
-        getConsolidatedProperties(givenProperties)
+    const properties: Properties<Type> = getConsolidatedProperties<Type>(
+        givenProperties,
+        TextInput.defaultProperties as unknown as DefaultProperties<Type>,
+        transformer,
+        controlled
+    )
 
     if (properties.hidden === undefined)
         properties.hidden = properties.name.startsWith('password')
@@ -852,12 +727,17 @@ export const TextInputInner = function<Type = unknown>(
             extend(
                 true,
                 properties,
-                getConsolidatedProperties(
+                getConsolidatedProperties<Type>(
                     /*
                         Workaround since "Type" isn't identified as subset of
                         "RecursivePartial<Type>" yet.
                     */
-                    properties as unknown as Props<Type>
+                    properties as unknown as Props<Type>,
+                    TextInput.defaultProperties as
+                        unknown as
+                        DefaultProperties<Type>,
+                    transformer,
+                    controlled
                 )
             )
 
@@ -1448,21 +1328,7 @@ export const TextInputInner = function<Type = unknown>(
         onKeyUp
     }
 
-    const isAdvancedEditor: boolean = (
-        !properties.selection &&
-        properties.type === 'string' &&
-        properties.editorIsActive &&
-        (
-            properties.editor === 'code' ||
-            properties.editor.startsWith('code(') &&
-            properties.editor.endsWith(')') ||
-            properties.editor === 'richtext' ||
-            properties.editor.startsWith('richtext(') &&
-            properties.editor.endsWith(')')
-        )
-    )
-    const isCodeEditor =
-        isAdvancedEditor && properties.editor.startsWith('code')
+    const {isAdvancedEditor, isCodeEditor} = determineEditor<Type>(properties)
 
     const currentRenderableSuggestions: (
         Array<Array<ReactElement> | ReactElement>
@@ -1542,52 +1408,8 @@ export const TextInputInner = function<Type = unknown>(
         (Boolean(normalizedSelection) || Boolean(properties.labels)) &&
         !useSuggestions
     // endregion
-    // region determine type specific constraints
-    const typeTextConstraints: Mapping<unknown> = {}
-    if (properties.type === 'number') {
-        typeTextConstraints.step = properties.step
-
-        if (properties.maximum !== Infinity)
-            typeTextConstraints.max = properties.maximum
-        if (properties.minimum !== -Infinity)
-            typeTextConstraints.min = properties.minimum
-    } else if (properties.type === 'string') {
-        if (
-            properties.maximumLength >= 0 &&
-            properties.maximumLength !== Infinity
-        )
-            typeTextConstraints.maximumLength = properties.maximumLength
-        if (properties.minimumLength > 0)
-            typeTextConstraints.minimumLength = properties.minimumLength
-
-        if (properties.editor !== 'plain')
-            typeTextConstraints.rows = properties.rows
-    } else if ([
-        'date', 'date-local',
-        'date', 'date-local',
-        'datetime', 'datetime-local',
-        'time', 'time-local'
-    ].includes(properties.type as string)) {
-        typeTextConstraints.step = properties.step
-
-        if (properties.maximum !== Infinity)
-            typeTextConstraints.max = formatValue<Type>(
-                properties,
-                properties.maximum as
-                    unknown as
-                    Type,
-                transformer
-            )
-        if (properties.minimum !== -Infinity)
-            typeTextConstraints.min = formatValue<Type>(
-                properties,
-                properties.minimum as
-                    unknown as
-                    Type,
-                transformer
-            )
-    }
-    // endregion
+    const typeTextConstraints: Mapping<unknown> =
+        determineTypeConstraints<Type>(properties, transformer)
     // region live-cycle
     /// region input element property synchronization
     /**
