@@ -42,7 +42,7 @@ import type {
     ValueState
 } from './type'
 
-import {equals, extend, isObject} from 'clientnode'
+import {equals, extend} from 'clientnode'
 
 import {useCallback} from 'react'
 
@@ -54,8 +54,11 @@ import {
     triggerCallbackIfExists
 } from '../../helper'
 
-import {determineValidationState, preventEnterKeyPropagation} from './helper'
+import {preventEnterKeyPropagation} from './helper'
 import {getConsolidatedProperties} from './properties'
+import {
+    applyGivenValue, determineNextValueState, determineValueFromRepresentation
+} from './valueState'
 // endregion
 /**
  * Component state, references and derived values handlers act on.
@@ -326,20 +329,8 @@ export const useEventHandlers = <Type = unknown>(
         ): void => {
             setIsSuggestionOpen(true)
 
-            let event: GenericEvent
-            if (isObject(eventOrValue)) {
-                event = eventOrValue as unknown as GenericEvent
-                const target: HTMLInputElement | null | undefined =
-                    event.target as HTMLInputElement | null ||
-                    event.detail as HTMLInputElement | null
-                if (target)
-                    properties.value = typeof target.value === 'undefined' ?
-                        null as Type :
-                        target.value as Type
-                else
-                    properties.value = eventOrValue
-            } else
-                properties.value = eventOrValue as Type
+            const event: GenericEvent =
+                applyGivenValue<Type>(eventOrValue, properties)
 
             /**
              * Updates the value state from current properties and triggers
@@ -349,96 +340,17 @@ export const useEventHandlers = <Type = unknown>(
             const setHelper = (): void => {
                 setValueState((
                     oldValueState: ValueState<Type, ModelState>
-                ): ValueState<Type, ModelState> => {
-                    if (
-                        !representationControlled &&
-                        oldValueState.representation ===
-                        properties.representation &&
-                        /*
-                            NOTE: Unstable intermediate states have to be
-                            synced of a suggestion creator was pending.
-                        */
-                        !properties.suggestionCreator &&
-                        selectedIndex === -1
-                    )
-                        /*
-                            NOTE: No representation update and no controlled
-                            value or representation:
-
-                                -> No value update
-                                -> No state update
-                                -> Nothing to trigger
-                        */
-                        return oldValueState
-
-                    const valueState: ValueState<Type, ModelState> = {
-                        ...oldValueState,
-                        representation: properties.representation
-                    }
-
-                    if (
-                        !controlled &&
-                        equals(oldValueState.value, properties.value)
-                    )
-                        /*
-                            NOTE: No value update and no controlled value:
-
-                                -> No state update
-                                -> Nothing to trigger
-                        */
-                        return valueState
-
-                    valueState.value = properties.value as null | Type
-
-                    let stateChanged = false
-
-                    if (oldValueState.modelState.pristine) {
-                        properties.dirty = true
-                        properties.pristine = false
-                        stateChanged = true
-                    }
-
-                    onChange(event)
-
-                    if (determineValidationState<Type>(
-                        properties,
-                        oldValueState.modelState
-                    ))
-                        stateChanged = true
-
-                    triggerCallbackIfExists<Properties<Type>>(
-                        properties,
-                        'changeValue',
+                ): ValueState<Type, ModelState> =>
+                    determineNextValueState<Type>(oldValueState, {
                         controlled,
-                        properties.value,
                         event,
-                        properties
-                    )
-
-                    if (stateChanged && properties.model.state) {
-                        valueState.modelState = properties.model.state
-
-                        triggerCallbackIfExists<Properties<Type>>(
-                            properties,
-                            'changeState',
-                            controlled,
-                            properties.model.state,
-                            event,
-                            properties
-                        )
-                    }
-
-                    if (isSelection || selectedIndex !== -1)
-                        triggerCallbackIfExists<Properties<Type>>(
-                            properties,
-                            'select',
-                            controlled,
-                            event,
-                            properties
-                        )
-
-                    return valueState
-                })
+                        isSelection,
+                        onChange,
+                        properties,
+                        representationControlled,
+                        selectedIndex
+                    })
+                )
             }
 
             const trim = !controlled && properties.model.trim
@@ -447,7 +359,12 @@ export const useEventHandlers = <Type = unknown>(
                 currentSuggestionLabels[selectedIndex] :
                 typeof properties.value === 'string' ?
                     properties.value :
-                    formatValue<Type>(properties, properties.value, transformer)
+                    formatValue<Type>(
+                        properties,
+                        // NOTE: Value has been applied from given event.
+                        properties.value as null | Type,
+                        transformer
+                    )
 
             if (!useSuggestions) {
                 properties.value = parseValue<Type>(
@@ -488,22 +405,14 @@ export const useEventHandlers = <Type = unknown>(
                         return results
                     })
 
-                    if (selectedIndex === -1) {
-                        const result: Type = getValueFromSelection<Type>(
-                            properties.representation,
-                            normalizeSelection(results)
-                        )
-
-                        if (result !== null || properties.searchSelection)
-                            properties.value = result
-                        else
-                            properties.value = parseValue<Type>(
+                    if (selectedIndex === -1)
+                        properties.value =
+                            determineValueFromRepresentation<Type>(
                                 properties,
-                                properties.representation as unknown as Type,
+                                normalizeSelection(results),
                                 transformer,
                                 trim
                             )
-                    }
 
                     setHelper()
                 }
@@ -556,25 +465,14 @@ export const useEventHandlers = <Type = unknown>(
                 } else
                     onResultsRetrieved(result as Properties['selection'])
             } else {
-                if (selectedIndex === -1) {
+                if (selectedIndex === -1)
                     /*
                         Map value from given selections and trigger state
                         consolidation.
                     */
-                    const result: null | Type = getValueFromSelection<Type>(
-                        properties.representation, normalizedSelection
+                    properties.value = determineValueFromRepresentation<Type>(
+                        properties, normalizedSelection, transformer, trim
                     )
-
-                    if (result !== null || properties.searchSelection)
-                        properties.value = result
-                    else
-                        properties.value = parseValue<Type>(
-                            properties,
-                            properties.representation as unknown as Type,
-                            transformer,
-                            trim
-                        )
-                }
 
                 setHelper()
             }
