@@ -99,7 +99,9 @@ export const synchronizeInputAttributes = <Type = unknown>(
         determinedAttributes.ariaAutocomplete =
             properties.searchSelection ? 'inline' : 'list'
     } else {
-        attributesToRemove.push('searchbox')
+        // NOTE: Only remove the search role applied previously.
+        if (inputDomNode.getAttribute('role') === 'searchbox')
+            attributesToRemove.push('role')
         attributesToRemove.push('ariaAutocomplete')
     }
 
@@ -126,6 +128,10 @@ export const synchronizeInputAttributes = <Type = unknown>(
     }
 
     for (const name of attributesToRemove) {
+        // NOTE: Explicitly configured attributes have precedence.
+        if (Object.prototype.hasOwnProperty.call(attributes, name))
+            continue
+
         const attributeName: string = camelCaseToDelimited(name)
         if (inputDomNode.hasAttribute(attributeName))
             inputDomNode.removeAttribute(attributeName)

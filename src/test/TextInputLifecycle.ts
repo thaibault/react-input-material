@@ -84,6 +84,20 @@ describe('TextInput/lifecycle', () => {
         synchronize({valid: true})
         expect(input.hasAttribute('aria-autocomplete')).toStrictEqual(false)
 
+        input.removeAttribute('type')
+        synchronize({valid: true}, true)
+        expect(input.getAttribute('role')).toStrictEqual('searchbox')
+        synchronize({valid: true})
+        expect(input.hasAttribute('role')).toStrictEqual(false)
+
+        // NOTE: Configured attributes have precedence.
+        synchronize({valid: true}, true)
+        synchronize({
+            attributes: {ariaInvalid: 'false', role: 'textbox'}, valid: true
+        })
+        expect(input.getAttribute('role')).toStrictEqual('textbox')
+        expect(input.getAttribute('aria-invalid')).toStrictEqual('false')
+
         input.setAttribute('disabled', '')
         synchronize({
             attributes: {disabled: false, maxLength: 3, required: true},
@@ -135,5 +149,9 @@ describe('TextInput/lifecycle', () => {
         expect(determine('code()')).toStrictEqual({})
         expect(determine('richtext'))
             .toStrictEqual({editor: TIPTAP_DEFAULT_OPTIONS})
+        expect(determine('richtext(simple)'))
+            .toStrictEqual({editor: TIPTAP_DEFAULT_OPTIONS})
+        // NOTE: The code editor determines its default language itself.
+        expect(determine('code')).toStrictEqual({})
     })
 })

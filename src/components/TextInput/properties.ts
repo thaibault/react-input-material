@@ -332,20 +332,23 @@ export const determineEditorProperties = <Type = unknown>(
     const editorProperties = {} as
         CodeEditorProperties | RichTextEditorProperties
     if (isAdvancedEditor)
-        if (
-            properties.editor.startsWith('code(') &&
-            properties.editor.endsWith(')')
-        ) {
-            const modeName = properties.editor.substring(
-                'code('.length, properties.editor.length - 1
-            )
-            if (modeName)
-                /*
-                    NOTE: The code editor determines its language support to
-                    load it only when needed.
-                */
-                editorProperties.editor = {modeName}
+        if (properties.editor.startsWith('code')) {
+            if (
+                properties.editor.startsWith('code(') &&
+                properties.editor.endsWith(')')
+            ) {
+                const modeName = properties.editor.substring(
+                    'code('.length, properties.editor.length - 1
+                )
+                if (modeName)
+                    /*
+                        NOTE: The code editor determines its language support
+                        to load it only when needed.
+                    */
+                    editorProperties.editor = {modeName}
+            }
         } else
+            // NOTE: Rich text editor options only apply to the rich text one.
             editorProperties.editor = TIPTAP_DEFAULT_OPTIONS
 
     return editorProperties
