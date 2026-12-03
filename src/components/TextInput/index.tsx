@@ -24,21 +24,16 @@ import type {
     KeyboardEvent as ReactKeyboardEvent,
     MouseEvent as ReactMouseEvent,
     ReactElement,
-    ReactNode,
     SyntheticEvent,
     // NOTE: can be "RefObject" directly when migrated to react19.
     MutableRefObject as RefObject
 } from 'react'
 import type {GenericEvent} from 'react-generic-tools/type'
-import type {
-    TransitionChildren, TransitionProps
-} from 'react-transition-group/Transition'
 import type {PropertiesValidationMap} from 'web-component-wrapper/type'
 
 import type {NormalizedSelection, SelectionDefinition} from '../../type'
 
 import type {
-    IconProperties,
     InputReference,
     MenuReference,
     TextAreaProperties,
@@ -49,17 +44,16 @@ import type {
 } from '../../implementations/type'
 
 import type {Reference as CodeMirrorReference} from './CodeMirror/index'
+import type {IconPresetContext} from './render'
 import type {Reference as TipTapReference} from './Tiptap/index'
 
 import type {
     AdapterWithReferences,
     CodeMirrorProperties as CodeEditorProperties,
     Component,
-    DataTransformation,
     DefaultProperties,
     EditorReference,
     ModelState,
-    NativeType,
     Properties,
     Props,
     State,
@@ -68,14 +62,7 @@ import type {
 } from './type'
 
 import {
-    camelCaseToDelimited,
-    copy,
-    equals,
-    extend,
-    isFunction,
-    isObject,
-    LOCALES,
-    mark
+    camelCaseToDelimited, copy, equals, extend, isObject, LOCALES
 } from 'clientnode'
 
 import {
@@ -89,13 +76,8 @@ import {
     useImperativeHandle,
     useState
 } from 'react'
-import GenericAnimate from 'react-generic-animate'
-import Dummy from 'react-generic-dummy'
 import {useMemorizedValue, useReferenceState} from 'react-generic-tools'
 
-import Error from '#implementations/Error'
-import Icon from '#implementations/Icon'
-import IconButton from '#implementations/IconButton'
 import Menu from '#implementations/Menu'
 import Select from '#implementations/Select'
 import TextField from '#implementations/TextField'
@@ -109,24 +91,18 @@ import {
     getValueFromSelection,
     normalizeSelection,
     parseValue,
-    renderMessage,
     translateKnownSymbols,
     triggerCallbackIfExists,
     wrapStateSetter
 } from '../../helper'
 
 import WrapConfigurations from '../Wrapper/WrapConfigurations'
-import WrapTooltip from '../Wrapper/WrapTooltip'
 
 import {
     CSS_CLASS_NAMES,
     determineValidationState,
-    lockAnimation,
-    plusToXAnimation,
     preventEnterKeyPropagation,
-    suggestionMatches,
     TIPTAP_DEFAULT_OPTIONS,
-    UseAnimations,
     usePropertiesChangedIndicator
 } from './helper'
 import {
@@ -137,6 +113,14 @@ import {
     deriveMissingPropertiesFromState,
     getConsolidatedProperties
 } from './properties'
+import {
+    applyIconPreset,
+    determineNativeType,
+    determineSuggestions,
+    renderHelpText,
+    wrapAnimationConditionally,
+    wrapIconWithTooltip
+} from './render'
 import TRANSFORMER from './transformer'
 import {
     defaultModelState, defaultProperties, propertyTypes, renderProperties
@@ -193,305 +177,6 @@ export const TextInputInner = function<Type = unknown>(
     const defaultID = useId()
     const id = props.id ?? defaultID
     // region context helper
-    /// region render helper
-    /**
-     * Applies icon preset configurations.
-     * @param options - Icon options to extend of known preset identified.
-     * @returns Given potential extended icon configuration.
-     */
-    const applyIconPreset = (
-        options?: Properties['leadingIcon']
-    ): Properties['leadingIcon'] | undefined => {
-        if (options === 'clear_preset') {
-            /**
-             * Resets the value to its default on click or enter and space key
-             * presses.
-             * @param event - Triggering keyboard or mouse event.
-             */
-            const handler = (
-                event: ReactKeyboardEvent | ReactMouseEvent
-            ): void => {
-                if (
-                    (event as ReactKeyboardEvent).code &&
-                    !['Enter', 'Space'].includes(
-                        (event as ReactKeyboardEvent).code
-                    )
-                )
-                    return
-
-                event.preventDefault()
-                event.stopPropagation()
-
-                onChangeValue(parseValue<Type>(
-                    properties,
-                    properties.default,
-                    TextInput.transformer,
-                    !controlled && properties.model.trim
-                ))
-            }
-
-            const hide =
-                equals(properties.value, properties.default) as boolean ||
-                [null, undefined].includes(properties.value as null) &&
-                [null, undefined].includes(properties.default as null)
-            return {
-                icon: <GenericAnimate in={!hide}>
-                    {(
-                        UseAnimations &&
-                        !(UseAnimations as Partial<typeof Dummy>).isDummy &&
-                        plusToXAnimation
-                    ) ?
-                        <UseAnimations
-                            animation={plusToXAnimation}
-                            active={Boolean(properties.value)}
-                        /> :
-                        <Icon icon="clear" />
-                    }
-                </GenericAnimate>,
-
-                componentProperties: {
-                    'aria-hidden': hide ? 'true' : 'false',
-                    'tab-index': hide ? -1 : 0
-                },
-
-                onClick: handler,
-                onKeyDown: handler,
-
-                strategy: 'component',
-                tooltip: 'Clear input'
-            }
-        }
-
-        if (options === 'password_preset') {
-            /**
-             * Toggles the hidden state on click or enter and space key
-             * presses.
-             * @param event - Triggering keyboard or mouse event.
-             */
-            const handler = (
-                event: ReactKeyboardEvent | ReactMouseEvent
-            ): void => {
-                if (
-                    (event as ReactKeyboardEvent).code &&
-                    !['Enter', 'Space'].includes(
-                        (event as ReactKeyboardEvent).code
-                    )
-                )
-                    return
-
-                event.preventDefault()
-                event.stopPropagation()
-
-                setHidden((value: boolean | undefined): boolean => {
-                    if (value === undefined)
-                        value = properties.hidden
-                    properties.hidden = !value
-
-                    onChange(event)
-
-                    return properties.hidden
-                })
-            }
-
-            return {
-                icon: (
-                    UseAnimations &&
-                    !(UseAnimations as Partial<typeof Dummy>).isDummy &&
-                    lockAnimation
-                ) ?
-                    <UseAnimations
-                        animation={lockAnimation} active={!properties.hidden}
-                    /> :
-                    properties.hidden ? 'lock_open' : 'lock',
-
-                onClick: handler,
-                onKeyDown: handler,
-
-                strategy: 'component',
-                tooltip: `${(properties.hidden ? 'Show' : 'Hide')} password`
-            }
-        }
-
-        if (options) {
-            if (typeof options === 'string')
-                options = {icon: options}
-
-            if (!Object.prototype.hasOwnProperty.call(options, 'onClick')) {
-                options.domNodeProperties = options.domNodeProperties ?? {}
-                options.domNodeProperties['tab-index'] = -1
-                options.domNodeProperties['aria-hidden'] = true
-            }
-        }
-
-        return options
-    }
-    /**
-     * Derives native input type from given input property configuration.
-     * @param properties - Input configuration to derive native input type
-     * from.
-     * @returns Determined input type.
-     */
-    const determineNativeType = (
-        properties: Properties<Type>
-    ): NativeType =>
-        (
-            properties.type === 'string' ?
-                properties.hidden ?
-                    'password' :
-                    useSuggestions ?
-                        'search' :
-                        'text' :
-                transformer[
-                    properties.type as keyof DataTransformation
-                ]?.type ?? properties.type
-        ) as NativeType
-    /**
-     * Render help or error texts with current validation state color.
-     * @returns Determined renderable markup specification.
-     */
-    const renderHelpText = (): ReactElement => <>
-        <GenericAnimate
-            in={
-                properties.selectableEditor &&
-                properties.type === 'string' &&
-                properties.editor !== 'plain'
-            }
-        >
-            <IconButton
-                classNames={[
-                    properties.editor.startsWith('code') ?
-                        CSS_CLASS_NAMES.textInputCodeEditorButton :
-                        CSS_CLASS_NAMES.textInputRichtextEditorButton
-                ]}
-
-                domNodeProperties={{
-                    'aria-label': properties.editorIsActive ?
-                        'plain' :
-                        properties.editor.startsWith('code') ?
-                            'code' :
-                            'richtext'
-                }}
-                icon={
-                    properties.editorIsActive ?
-                        'subject' :
-                        properties.editor.startsWith('code') ?
-                            'code' :
-                            'text_format'
-                }
-                onClick={onChangeEditorIsActive}
-            />
-        </GenericAnimate>
-        <GenericAnimate in={Boolean(properties.declaration)}>
-            <IconButton
-                aria-expanded={properties.showDeclaration ? 'true' : 'false'}
-                aria-label="declaration"
-
-                value={properties.showDeclaration}
-
-                icon="more_horiz"
-                onIcon="more_vert"
-
-                onChange={onChangeShowDeclaration}
-            />
-        </GenericAnimate>
-        <GenericAnimate
-            id={`${id}-declaration`} in={properties.showDeclaration}
-        >
-            {properties.declaration}
-        </GenericAnimate>
-        <GenericAnimate
-            in={
-                !properties.showDeclaration &&
-                properties.invalid &&
-                properties.showValidationState &&
-                (properties.showInitialValidationState || properties.visited)
-            }
-        >
-            <Error applyToChildren>
-                <span id={`${id}-error-message`}>
-                    {renderMessage(
-                        properties.invalidMaximum &&
-                        properties.maximumText ||
-                        properties.invalidMaximumLength &&
-                        properties.maximumLengthText ||
-                        properties.invalidMinimum &&
-                        properties.minimumText ||
-                        properties.invalidMinimumLength &&
-                        properties.minimumLengthText ||
-                        properties.invalidInvertedPattern &&
-                        properties.invertedPatternText ||
-                        properties.invalidPattern &&
-                        properties.patternText ||
-                        properties.invalidRequired &&
-                        properties.requiredText,
-                        {
-                            formatValue: (value: Type): string =>
-                                formatValue<Type>(
-                                    properties, value, transformer
-                                ),
-                            ...properties
-                        }
-                    )}
-                </span>
-            </Error>
-        </GenericAnimate>
-    </>
-    /**
-     * Wraps given component with animation component if given condition holds.
-     * @param content - Component or string to wrap.
-     * @param propertiesOrInCondition - Animation properties or in condition
-     * only.
-     * @param doAnimationCondition - Show condition.
-     * @returns Wrapped component.
-     */
-    const wrapAnimationConditionally = (
-        content: TransitionChildren,
-        propertiesOrInCondition: (
-            boolean | Partial<TransitionProps<HTMLElement | undefined>>
-        ) = {},
-        doAnimationCondition = true
-    ): ReactNode => {
-        if (typeof propertiesOrInCondition === 'boolean')
-            return (doAnimationCondition ?
-                <GenericAnimate in={propertiesOrInCondition}>
-                    {content}
-                </GenericAnimate> :
-                propertiesOrInCondition ? content : ''
-            ) as ReactNode
-
-        return (doAnimationCondition ?
-            <GenericAnimate {...propertiesOrInCondition}>
-                {content}
-            </GenericAnimate> :
-            propertiesOrInCondition.in ? content : ''
-        ) as ReactNode
-    }
-    /**
-     * If given icon options has an additional tooltip configuration integrate
-     * a wrapping tooltip component into given configuration and remove initial
-     * tooltip configuration.
-     * @param options - Icon configuration potential extended a tooltip
-     * configuration.
-     * @returns Resolved icon configuration.
-     */
-    const wrapIconWithTooltip = (
-        options?: Properties['leadingIcon']
-    ): IconProperties | undefined => {
-        if (typeof options === 'object' && options.tooltip) {
-            const tooltip: Properties['tooltip'] = options.tooltip
-            options = {...options}
-            delete options.tooltip
-            const nestedOptions: IconProperties = {...options}
-            options.strategy = 'component'
-
-            options.icon = <WrapTooltip value={tooltip}>
-                <Icon {...nestedOptions} />
-            </WrapTooltip>
-        }
-
-        return options as IconProperties | undefined
-    }
-    /// endregion
     // endregion
     // region properties
     const givenProps: Props<Type> = translateKnownSymbols(props)
@@ -1293,7 +978,13 @@ export const TextInputInner = function<Type = unknown>(
         ),
 
         helpText: {
-            children: renderHelpText(),
+            children: renderHelpText<Type>({
+                id,
+                onChangeEditorIsActive,
+                onChangeShowDeclaration,
+                properties,
+                transformer
+            }),
             persistent: true
         },
         name: properties.name || properties.description,
@@ -1330,80 +1021,14 @@ export const TextInputInner = function<Type = unknown>(
 
     const {isAdvancedEditor, isCodeEditor} = determineEditor<Type>(properties)
 
-    const currentRenderableSuggestions: (
-        Array<Array<ReactElement> | ReactElement>
-    ) = []
-    const currentSuggestionLabels: Array<ReactNode | string> = []
-    const currentSuggestionValues: Array<unknown> = []
-    const useSuggestions = Boolean(
-        properties.suggestionCreator ||
-        suggestionLabels.length &&
-        (properties.searchSelection || properties.suggestSelection)
+    const {
+        currentRenderableSuggestions,
+        currentSuggestionLabels,
+        currentSuggestionValues,
+        useSuggestions
+    } = determineSuggestions<Type>(
+        properties, normalizedSelection, suggestionLabels, suggestionValues
     )
-    if (useSuggestions && suggestionLabels.length) {
-        // NOTE: Create consistent property configuration.
-        properties.suggestSelection = !properties.searchSelection
-
-        let index = 0
-        for (const suggestion of suggestionLabels) {
-            if (isFunction(properties.children)) {
-                const result: null | ReactElement = properties.children({
-                    index,
-                    normalizedSelection,
-                    properties,
-                    query: properties.representation as string,
-                    suggestion,
-                    value: suggestionValues[index] as Type
-                })
-
-                if (result) {
-                    currentRenderableSuggestions.push(result)
-                    currentSuggestionLabels.push(suggestion)
-                    currentSuggestionValues.push(suggestionValues[index])
-                }
-            } else if (
-                !properties.representation ||
-                properties.suggestionCreator ||
-                suggestionMatches(
-                    suggestion, properties.representation as string
-                )
-            ) {
-                const marked = (mark(
-                    suggestion,
-                    (
-                        properties.representation as string | null
-                    )?.split(' ') || '',
-                    {
-                        marker: (foundWord: string): Array<string> =>
-                            /*
-                                Just indicate a marked word by wrapping a
-                                single element with an array.
-                            */
-                            [foundWord],
-                        skipTagDelimitedParts: null
-                    }
-                ) as Array<[string] | string>)
-                    .map((
-                        item: string | [string], index: number
-                    ): ReactElement =>
-                        Array.isArray(item) ?
-                            <span
-                                className={
-                                    CSS_CLASS_NAMES
-                                        .textInputSuggestionsSuggestionMark
-                                }
-                                key={index}
-                            >{item[0]}</span> :
-                            <span key={index}>{item}</span>
-                    )
-                currentRenderableSuggestions.push(marked)
-                currentSuggestionLabels.push(suggestion)
-                currentSuggestionValues.push(suggestionValues[index])
-            }
-
-            index += 1
-        }
-    }
     const isSelection: boolean =
         (Boolean(normalizedSelection) || Boolean(properties.labels)) &&
         !useSuggestions
@@ -1594,6 +1219,14 @@ export const TextInputInner = function<Type = unknown>(
                 editorProperties.editor = {modeName}
         } else
             editorProperties.editor = TIPTAP_DEFAULT_OPTIONS
+    const iconPresetContext: IconPresetContext<Type> = {
+        controlled,
+        onChange,
+        onChangeValue,
+        properties,
+        setHidden,
+        transformer: TextInput.transformer
+    }
     // region main markup
     return <WrapConfigurations
         strict={TextInput.strict}
@@ -1775,13 +1408,21 @@ export const TextInputInner = function<Type = unknown>(
                                 }
 
                                 leadingIcon={wrapIconWithTooltip(
-                                    applyIconPreset(properties.leadingIcon)
+                                    applyIconPreset<Type>(
+                                        properties.leadingIcon,
+                                        iconPresetContext
+                                    )
                                 )}
                                 trailingIcon={wrapIconWithTooltip(
-                                    applyIconPreset(properties.trailingIcon)
+                                    applyIconPreset<Type>(
+                                        properties.trailingIcon,
+                                        iconPresetContext
+                                    )
                                 )}
 
-                                type={determineNativeType(properties)}
+                                type={determineNativeType<Type>(
+                                    properties, transformer, useSuggestions
+                                )}
                             />
                     }
                 </div>,
