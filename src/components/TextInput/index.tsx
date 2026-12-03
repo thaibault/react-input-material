@@ -19,19 +19,16 @@
 // region imports
 import type {Mapping} from 'clientnode'
 import type {
-    FocusEvent as ReactFocusEvent,
     ForwardedRef,
     KeyboardEvent as ReactKeyboardEvent,
-    MouseEvent as ReactMouseEvent,
     ReactElement,
     SyntheticEvent,
     // NOTE: can be "RefObject" directly when migrated to react19.
     MutableRefObject as RefObject
 } from 'react'
-import type {GenericEvent} from 'react-generic-tools/type'
 import type {PropertiesValidationMap} from 'web-component-wrapper/type'
 
-import type {NormalizedSelection, SelectionDefinition} from '../../type'
+import type {NormalizedSelection} from '../../type'
 
 import type {
     InputReference,
@@ -59,14 +56,13 @@ import type {
     ValueState
 } from './type'
 
-import {copy, equals, extend, isObject, LOCALES} from 'clientnode'
+import {copy, equals, extend, LOCALES} from 'clientnode'
 
 import {
     forwardRef,
     lazy,
     memo as memoize,
     Suspense,
-    useCallback,
     useId,
     useImperativeHandle,
     useState
@@ -81,24 +77,18 @@ import Textarea from '#implementations/TextArea'
 import {
     determineInitialValue,
     determineInitialRepresentation,
-    formatValue,
     getLabelAndValues,
-    getValueFromSelection,
     normalizeSelection,
-    parseValue,
     translateKnownSymbols,
-    triggerCallbackIfExists,
     wrapStateSetter
 } from '../../helper'
 
 import WrapConfigurations from '../Wrapper/WrapConfigurations'
 
 import {
-    CSS_CLASS_NAMES,
-    determineValidationState,
-    preventEnterKeyPropagation,
-    usePropertiesChangedIndicator
+    CSS_CLASS_NAMES, preventEnterKeyPropagation, usePropertiesChangedIndicator
 } from './helper'
+import {useEventHandlers} from './eventHandlers'
 import {
     useDisabledSelectionKeyCapture,
     useInitialPropertiesConsolidation,
@@ -305,613 +295,6 @@ export const TextInputInner = function<Type = unknown>(
     /// endregion
     const propertiesChangedIndicator =
         usePropertiesChangedIndicator<Type>(properties)
-    // endregion
-    // region event handler
-    /**
-     * Triggered on blur events.
-     * @param event - Event object.
-     */
-    const onBlur = useCallback(
-        (event: ReactFocusEvent<HTMLDivElement>): void => {
-            setValueState((
-                oldValueState: ValueState<Type, ModelState>
-            ): ValueState<Type, ModelState> => {
-                if (
-                    event.relatedTarget &&
-                    wrapperReference?.contains(
-                        event.relatedTarget
-                    )
-                )
-                    return oldValueState
-
-                setIsSuggestionOpen(false)
-
-                let changed = false
-                let stateChanged = false
-
-                if (oldValueState.modelState.focused) {
-                    properties.focused = false
-                    changed = true
-                    stateChanged = true
-                }
-
-                if (!oldValueState.modelState.visited) {
-                    properties.visited = true
-                    changed = true
-                    stateChanged = true
-                }
-
-                if (!useSuggestions || properties.suggestSelection) {
-                    const candidate: null | Type = getValueFromSelection<Type>(
-                        properties.representation, normalizedSelection
-                    )
-                    if (candidate === null) {
-                        properties.value = parseValue<Type>(
-                            properties,
-                            properties.value,
-                            transformer,
-                            properties.model.trim
-                        )
-                        properties.representation = formatValue<Type>(
-                            properties, properties.value, transformer
-                        )
-                    } else
-                        properties.value = candidate
-                }
-
-                if (
-                    !equals(oldValueState.value, properties.value) ||
-                    oldValueState.representation !== properties.representation
-                )
-                    changed = true
-
-                if (changed)
-                    onChange(event)
-
-                if (!equals(oldValueState.value, properties.value))
-                    triggerCallbackIfExists<Properties<Type>>(
-                        properties,
-                        'changeValue',
-                        controlled,
-                        properties.value,
-                        event,
-                        properties
-                    )
-
-                if (stateChanged)
-                    triggerCallbackIfExists<Properties<Type>>(
-                        properties,
-                        'changeState',
-                        controlled,
-                        properties.model.state,
-                        event,
-                        properties
-                    )
-
-                triggerCallbackIfExists<Properties<Type>>(
-                    properties, 'blur', controlled, event, properties
-                )
-
-                return changed ?
-                    {
-                        modelState: properties.model.state,
-                        representation: properties.representation,
-                        value: properties.value as null | Type
-                    } as ValueState<Type, ModelState> :
-                    oldValueState
-            })
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on any change events. Consolidates properties object and
-     * triggers given on change callbacks.
-     * @param event - Potential event object.
-     */
-    const onChange = useCallback(
-        (event: GenericEvent): void => {
-            extend(
-                true,
-                properties,
-                getConsolidatedProperties<Type>(
-                    /*
-                        Workaround since "Type" isn't identified as subset of
-                        "RecursivePartial<Type>" yet.
-                    */
-                    properties as unknown as Props<Type>,
-                    TextInput.defaultProperties as
-                        unknown as
-                        DefaultProperties<Type>,
-                    transformer,
-                    controlled
-                )
-            )
-
-            triggerCallbackIfExists<Properties<Type>>(
-                properties, 'change', controlled, properties, event
-            )
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered when editor is active indicator should be changed.
-     * @param event - Mouse event object.
-     */
-    const onChangeEditorIsActive = useCallback(
-        (event: ReactMouseEvent) => {
-            event.preventDefault()
-            event.stopPropagation()
-
-            setEditorIsActive((editorIsActive) => {
-                properties.editorIsActive = !editorIsActive
-
-                onChange(event)
-
-                triggerCallbackIfExists<Properties<Type>>(
-                    properties,
-                    'changeEditorIsActive',
-                    controlled,
-                    properties.editorIsActive,
-                    event,
-                    properties
-                )
-
-                return properties.editorIsActive
-            })
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered when show declaration indicator should be changed.
-     * @param event - Potential event object.
-     */
-    const onChangeShowDeclaration = useCallback(
-        (event?: SyntheticEvent) => {
-            setShowDeclaration((value: boolean): boolean => {
-                properties.showDeclaration = !value
-
-                onChange(event as unknown as GenericEvent)
-
-                triggerCallbackIfExists<Properties<Type>>(
-                    properties,
-                    'changeShowDeclaration',
-                    controlled,
-                    properties.showDeclaration,
-                    event,
-                    properties
-                )
-
-                return properties.showDeclaration
-            })
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered when ever the value changes.
-     * Takes a given value or determines it from given event object and
-     * generates new value state (internal value, representation and validation
-     * states). Derived event handler will be triggered when internal state has
-     * been consolidated.
-     * @param eventOrValue - Event object or new value.
-     * @param selectedIndex - Indicates whether given event was triggered by a
-     * selection.
-     */
-    const onChangeValue = useCallback(
-        (
-            eventOrValue: GenericEvent<Type> | Type, selectedIndex = -1
-        ): void => {
-            setIsSuggestionOpen(true)
-
-            let event: GenericEvent
-            if (isObject(eventOrValue)) {
-                event = eventOrValue as unknown as GenericEvent
-                const target: HTMLInputElement | null | undefined =
-                    event.target as HTMLInputElement | null ||
-                    event.detail as HTMLInputElement | null
-                if (target)
-                    properties.value = typeof target.value === 'undefined' ?
-                        null as Type :
-                        target.value as Type
-                else
-                    properties.value = eventOrValue
-            } else
-                properties.value = eventOrValue as Type
-
-            /**
-             * Updates the value state from current properties and triggers
-             * change, validation, change value, change state and select
-             * callbacks if needed.
-             */
-            const setHelper = (): void => {
-                setValueState((
-                    oldValueState: ValueState<Type, ModelState>
-                ): ValueState<Type, ModelState> => {
-                    if (
-                        !representationControlled &&
-                        oldValueState.representation ===
-                        properties.representation &&
-                        /*
-                            NOTE: Unstable intermediate states have to be
-                            synced of a suggestion creator was pending.
-                        */
-                        !properties.suggestionCreator &&
-                        selectedIndex === -1
-                    )
-                        /*
-                            NOTE: No representation update and no controlled
-                            value or representation:
-
-                                -> No value update
-                                -> No state update
-                                -> Nothing to trigger
-                        */
-                        return oldValueState
-
-                    const valueState: ValueState<Type, ModelState> = {
-                        ...oldValueState,
-                        representation: properties.representation
-                    }
-
-                    if (
-                        !controlled &&
-                        equals(oldValueState.value, properties.value)
-                    )
-                        /*
-                            NOTE: No value update and no controlled value:
-
-                                -> No state update
-                                -> Nothing to trigger
-                        */
-                        return valueState
-
-                    valueState.value = properties.value as null | Type
-
-                    let stateChanged = false
-
-                    if (oldValueState.modelState.pristine) {
-                        properties.dirty = true
-                        properties.pristine = false
-                        stateChanged = true
-                    }
-
-                    onChange(event)
-
-                    if (determineValidationState<Type>(
-                        properties,
-                        oldValueState.modelState
-                    ))
-                        stateChanged = true
-
-                    triggerCallbackIfExists<Properties<Type>>(
-                        properties,
-                        'changeValue',
-                        controlled,
-                        properties.value,
-                        event,
-                        properties
-                    )
-
-                    if (stateChanged && properties.model.state) {
-                        valueState.modelState = properties.model.state
-
-                        triggerCallbackIfExists<Properties<Type>>(
-                            properties,
-                            'changeState',
-                            controlled,
-                            properties.model.state,
-                            event,
-                            properties
-                        )
-                    }
-
-                    if (isSelection || selectedIndex !== -1)
-                        triggerCallbackIfExists<Properties<Type>>(
-                            properties,
-                            'select',
-                            controlled,
-                            event,
-                            properties
-                        )
-
-                    return valueState
-                })
-            }
-
-            const trim = !controlled && properties.model.trim
-
-            properties.representation = selectedIndex !== -1 ?
-                currentSuggestionLabels[selectedIndex] :
-                typeof properties.value === 'string' ?
-                    properties.value :
-                    formatValue<Type>(properties, properties.value, transformer)
-
-            if (!useSuggestions) {
-                properties.value = parseValue<Type>(
-                    properties,
-                    properties.value,
-                    transformer,
-                    trim
-                )
-
-                setHelper()
-            } else if (properties.suggestionCreator) {
-                const abortController = new AbortController()
-
-                /**
-                 * Applies retrieved suggestions, derives the value from them
-                 * and updates the state unless the request was aborted.
-                 * @param results - Retrieved suggestions.
-                 */
-                const onResultsRetrieved = (
-                    results?: SelectionDefinition
-                ): void => {
-                    if (abortController.signal.aborted)
-                        return
-
-                    /*
-                        NOTE: A synchronous retrieved selection may have to
-                        stop a pending (slower) asynchronous request.
-                    */
-                    setSelection((
-                        oldSelection?: AbortController | Properties['selection']
-                    ): Properties['selection'] | undefined => {
-                        if (
-                            oldSelection instanceof AbortController &&
-                            !oldSelection.signal.aborted
-                        )
-                            oldSelection.abort()
-
-                        return results
-                    })
-
-                    if (selectedIndex === -1) {
-                        const result: Type = getValueFromSelection<Type>(
-                            properties.representation,
-                            normalizeSelection(results)
-                        )
-
-                        if (result !== null || properties.searchSelection)
-                            properties.value = result
-                        else
-                            properties.value = parseValue<Type>(
-                                properties,
-                                properties.representation as unknown as Type,
-                                transformer,
-                                trim
-                            )
-                    }
-
-                    setHelper()
-                }
-
-                /*
-                    Trigger asynchronous suggestions retrieving and delayed
-                    state consolidation.
-                */
-                const result: (
-                    Properties['selection'] | Promise<Properties['selection']>
-                    ) = properties.suggestionCreator({
-                        abortController,
-                        properties,
-                        query: properties.representation as string
-                    })
-
-                if ((result as Promise<Properties['selection']> | null)?.then) {
-                    setSelection((
-                        oldSelection?: AbortController | Properties['selection']
-                    ): AbortController => {
-                        if (
-                            oldSelection instanceof AbortController &&
-                            !oldSelection.signal.aborted
-                        )
-                            oldSelection.abort()
-
-                        return abortController
-                    })
-                    /*
-                        NOTE: Immediate sync current representation to maintain
-                        cursor state.
-                    */
-                    setValueState((
-                        oldValueState: ValueState<Type, ModelState>
-                    ): ValueState<Type, ModelState> => ({
-                        ...oldValueState,
-                        representation: properties.representation
-                    }))
-
-                    ;(result as Promise<Properties['selection']>).then(
-                        onResultsRetrieved,
-                        /*
-                            NOTE: Avoid to through an exception when aborting
-                            the request intentionally.
-                        */
-                        () => {
-                            // Do nothing regardless of an error.
-                        }
-                    )
-                } else
-                    onResultsRetrieved(result as Properties['selection'])
-            } else {
-                if (selectedIndex === -1) {
-                    /*
-                        Map value from given selections and trigger state
-                        consolidation.
-                    */
-                    const result: null | Type = getValueFromSelection<Type>(
-                        properties.representation, normalizedSelection
-                    )
-
-                    if (result !== null || properties.searchSelection)
-                        properties.value = result
-                    else
-                        properties.value = parseValue<Type>(
-                            properties,
-                            properties.representation as unknown as Type,
-                            transformer,
-                            trim
-                        )
-                }
-
-                setHelper()
-            }
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on click events.
-     * @param event - Mouse event object.
-     */
-    const onClick = useCallback(
-        (event: ReactMouseEvent) => {
-            onSelectionChange(event)
-
-            triggerCallbackIfExists<Properties<Type>>(
-                properties, 'click', controlled, event, properties
-            )
-
-            onTouch(event)
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on focus events and opens suggestions.
-     * @param event - Focus event object.
-     */
-    const triggerOnFocusAndOpenSuggestions = useCallback(
-        (event: ReactFocusEvent) => {
-            setIsSuggestionOpen(true)
-
-            onFocus(event)
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on focus events.
-     * @param event - Focus event object.
-     */
-    const onFocus = useCallback(
-        (event: ReactFocusEvent) => {
-            triggerCallbackIfExists<Properties<Type>>(
-                properties, 'focus', controlled, event, properties
-            )
-
-            onTouch(event)
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on key down events.
-     * @param event - Key up event object.
-     */
-    const onKeyDown = useCallback(
-        (event: ReactKeyboardEvent): void => {
-            if (
-                !properties.disabled &&
-                useSuggestions &&
-                'ArrowDown' === event.code &&
-                event.target === inputReference?.input
-            )
-                menuReference?.focusItem(0)
-
-            /*
-                NOTE: We do not want to forward keydown enter events coming
-                from textareas.
-            */
-            if (
-                isSelection ||
-                properties.type === 'string' &&
-                properties.editor !== 'plain'
-            )
-                preventEnterKeyPropagation(event)
-
-            triggerCallbackIfExists<Properties<Type>>(
-                properties, 'keyDown', controlled, event, properties
-            )
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on key up events.
-     * @param event - Key up event object.
-     */
-    const onKeyUp = useCallback(
-        (event: ReactKeyboardEvent) => {
-            // NOTE: Avoid breaking password-filler on non textarea fields!
-            if (event.code) {
-                onSelectionChange(event)
-
-                triggerCallbackIfExists<Properties<Type>>(
-                    properties, 'keyUp', controlled, event, properties
-                )
-            }
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggered on selection change events.
-     * @param event - Event which triggered selection change.
-     */
-    const onSelectionChange = useCallback(
-        (event: GenericEvent) => {
-            triggerCallbackIfExists<Properties<Type>>(
-                properties, 'selectionChange', controlled, event, properties
-            )
-        },
-        [propertiesChangedIndicator]
-    )
-    /**
-     * Triggers on start interacting with the input.
-     * @param event - Event object which triggered interaction.
-     */
-    const onTouch = useCallback(
-        (event: ReactFocusEvent | ReactMouseEvent): void => {
-            setValueState((
-                oldValueState: ValueState<Type, ModelState>
-            ): ValueState<Type, ModelState> => {
-                let changedState = false
-
-                if (!oldValueState.modelState.focused) {
-                    properties.focused = true
-                    changedState = true
-                }
-
-                if (oldValueState.modelState.untouched) {
-                    properties.touched = true
-                    properties.untouched = false
-                    changedState = true
-                }
-
-                let result: ValueState<Type, ModelState> = oldValueState
-
-                if (changedState) {
-                    onChange(event)
-
-                    result = {
-                        ...oldValueState,
-                        modelState: properties.model.state as ModelState
-                    }
-
-                    triggerCallbackIfExists<Properties<Type>>(
-                        properties,
-                        'changeState',
-                        controlled,
-                        properties.model.state,
-                        event,
-                        properties
-                    )
-                }
-
-                triggerCallbackIfExists<Properties<Type>>(
-                    properties, 'touch', controlled, event, properties
-                )
-
-                return result
-            })
-        },
-        [propertiesChangedIndicator]
-    )
-    // endregion
-    // region export references
     const [inputReference, setInputReference] = useReferenceState<
         CodeMirrorReference | InputReference | TipTapReference | null
     >(null)
@@ -919,7 +302,53 @@ export const TextInputInner = function<Type = unknown>(
         useReferenceState<MenuReference | null>(null)
     const [wrapperReference, setWrapperReference] =
         useReferenceState<HTMLDivElement | null>(null)
-
+    const {
+        currentRenderableSuggestions,
+        currentSuggestionLabels,
+        currentSuggestionValues,
+        useSuggestions
+    } = determineSuggestions<Type>(
+        properties, normalizedSelection, suggestionLabels, suggestionValues
+    )
+    const isSelection: boolean =
+        (Boolean(normalizedSelection) || Boolean(properties.labels)) &&
+        !useSuggestions
+    // endregion
+    // region event handler
+    const {
+        onBlur,
+        onChange,
+        onChangeEditorIsActive,
+        onChangeShowDeclaration,
+        onChangeValue,
+        onClick,
+        triggerOnFocusAndOpenSuggestions,
+        onFocus,
+        onKeyDown,
+        onKeyUp
+    } = useEventHandlers<Type>({
+        controlled,
+        currentSuggestionLabels,
+        defaultProperties:
+            TextInput.defaultProperties as unknown as DefaultProperties<Type>,
+        inputReference,
+        isSelection,
+        menuReference,
+        normalizedSelection,
+        properties,
+        propertiesChangedIndicator,
+        representationControlled,
+        setEditorIsActive,
+        setIsSuggestionOpen,
+        setSelection,
+        setShowDeclaration,
+        setValueState,
+        transformer,
+        useSuggestions,
+        wrapperReference
+    })
+    // endregion
+    // region export references
     useImperativeHandle(
         reference,
         (): AdapterWithReferences<Type> => {
@@ -1022,17 +451,6 @@ export const TextInputInner = function<Type = unknown>(
 
     const {isAdvancedEditor, isCodeEditor} = determineEditor<Type>(properties)
 
-    const {
-        currentRenderableSuggestions,
-        currentSuggestionLabels,
-        currentSuggestionValues,
-        useSuggestions
-    } = determineSuggestions<Type>(
-        properties, normalizedSelection, suggestionLabels, suggestionValues
-    )
-    const isSelection: boolean =
-        (Boolean(normalizedSelection) || Boolean(properties.labels)) &&
-        !useSuggestions
     // endregion
     const typeTextConstraints: Mapping<unknown> =
         determineTypeConstraints<Type>(properties, transformer)
