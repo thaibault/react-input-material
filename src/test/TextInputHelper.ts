@@ -69,6 +69,30 @@ describe('TextInput/helper', () => {
             .toStrictEqual(true)
         expect(numberState).toHaveProperty('invalidMaximum', false)
         expect(numberState).toHaveProperty('invalidMinimum', true)
+
+        // Date and time values are checked against minimum and maximum too.
+        const dateState: Partial<ModelState> = {}
+        const dateProperties = {model: {
+            maximum: '2026-12-31T00:00:00.000Z',
+            minimum: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
+            state: dateState,
+            type: 'date',
+            value: '2027-01-01T00:00:00.000Z'
+        }} as unknown as DefaultProperties
+
+        expect(determineValidationState(dateProperties, dateState))
+            .toStrictEqual(true)
+        expect(dateState).toHaveProperty('invalidMaximum', true)
+        expect(dateState).toHaveProperty('invalidMinimum', false)
+
+        dateProperties.model.value = '2025-12-31T00:00:00.000Z'
+        determineValidationState(dateProperties, dateState)
+        expect(dateState).toHaveProperty('invalidMaximum', false)
+        expect(dateState).toHaveProperty('invalidMinimum', true)
+
+        dateProperties.model.value = '2026-06-01T00:00:00.000Z'
+        determineValidationState(dateProperties, dateState)
+        expect(dateState).toHaveProperty('invalid', false)
     })
     test('preventEnterKeyPropagation', () => {
         let numberOfStopPropagationCalls = 0

@@ -264,14 +264,32 @@ describe('helper', (): void => {
 
         determineValidationState(booleanProperties, {})
         expect(booleanProperties.model.state).toStrictEqual(
-            {invalidRequired: true}
+            {invalid: true, invalidRequired: true, valid: false}
         )
 
         booleanProperties.model.value = 'true'
         determineValidationState(booleanProperties, {})
         expect(booleanProperties.model.state).toStrictEqual(
-            {invalidRequired: false}
+            {invalid: false, invalidRequired: false, valid: true}
         )
+
+        // Changes are detected against a separate previous state as well.
+        const previousState: Partial<ModelState> =
+            {invalid: true, invalidRequired: true, valid: false}
+        const changedProperties = {model: {
+            nullable: false,
+            state: {...previousState},
+            type: 'string',
+            value: 'a'
+        }} as unknown as DefaultProperties
+        expect(determineValidationState(changedProperties, previousState))
+            .toStrictEqual(true)
+        expect(changedProperties.model.state).toStrictEqual(
+            {invalid: false, invalidRequired: false, valid: true}
+        )
+        expect(determineValidationState(
+            changedProperties, {...changedProperties.model.state}
+        )).toStrictEqual(false)
     })
     testEach<AnyFunction>(
         'mapPropertiesIntoModel',

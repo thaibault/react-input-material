@@ -407,7 +407,9 @@ export const determineValidationState =
             properties.model.state[name as keyof ModelState] = validator()
 
             changed =
-                changed || oldValue !== currentState[name as keyof ModelState]
+                changed ||
+                oldValue !==
+                    properties.model.state[name as keyof ModelState]
         }
 
         if (changed) {

@@ -113,6 +113,45 @@ export const TIPTAP_DEFAULT_OPTIONS: Partial<EditorOptions> = {
 /// endregion
 // endregion
 // region functions
+export const DATE_TIME_TYPES = [
+    'date', 'date-local', 'datetime', 'datetime-local', 'time', 'time-local'
+] as const
+/**
+ * Converts given value into a number to compare against minimum and maximum.
+ * Date and time values (iso strings, dates or seconds) are converted into
+ * milliseconds.
+ * @param value - Value to convert.
+ * @param isDateTime - Indicates whether given value represents a date time.
+ * @returns Comparable number or "null" if not comparable.
+ */
+export const toComparableNumber = (
+    value: unknown, isDateTime: boolean
+): null | number => {
+    if (typeof value === 'number')
+        return isNaN(value) ? null : isDateTime ? value * 1000 : value
+
+    if (isDateTime) {
+        if (value instanceof Date)
+            return isNaN(value.getTime()) ? null : value.getTime()
+
+        if (typeof value === 'string') {
+            const time: number = Date.parse(value)
+
+            return isNaN(time) ? null : time
+        }
+    }
+
+    return null
+}
+/**
+ * Determines whether given properties describe a date or time input.
+ * @param properties - Component properties.
+ * @returns Indicating boolean.
+ */
+const isDateTimeType = <T>(properties: DefaultProperties<T>): boolean =>
+    (DATE_TIME_TYPES as ReadonlyArray<string>).includes(
+        (properties.type || properties.model.type) as string
+    )
 /**
  * Derives validation state from provided properties and state.
  * @param properties - Current component properties.
@@ -128,19 +167,34 @@ export const determineValidationState = <T>(
     properties as DefaultBaseProperties<T>,
     currentState,
     {
-        invalidMaximum: (): boolean => (
-            typeof properties.model.maximum === 'number' &&
-            typeof properties.model.value === 'number' &&
-            !isNaN(properties.model.value) &&
-            properties.model.maximum >= 0 &&
-            properties.model.maximum < properties.model.value
-        ),
-        invalidMinimum: (): boolean => (
-            typeof properties.model.minimum === 'number' &&
-            typeof properties.model.value === 'number' &&
-            !isNaN(properties.model.value) &&
-            properties.model.value < properties.model.minimum
-        ),
+        invalidMaximum: (): boolean => {
+            const isDateTime: boolean = isDateTimeType(properties)
+            const maximum = toComparableNumber(
+                properties.model.maximum, isDateTime
+            )
+            const value = toComparableNumber(
+                properties.model.value, isDateTime
+            )
+
+            return (
+                maximum !== null &&
+                value !== null &&
+                // NOTE: Negative numeric maxima disable the check.
+                (isDateTime || maximum >= 0) &&
+                maximum < value
+            )
+        },
+        invalidMinimum: (): boolean => {
+            const isDateTime: boolean = isDateTimeType(properties)
+            const minimum = toComparableNumber(
+                properties.model.minimum, isDateTime
+            )
+            const value = toComparableNumber(
+                properties.model.value, isDateTime
+            )
+
+            return minimum !== null && value !== null && value < minimum
+        },
 
         invalidMaximumLength: (): boolean => (
             typeof properties.model.maximumLength === 'number' &&

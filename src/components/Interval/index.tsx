@@ -220,7 +220,7 @@ export const IntervalInner = function(
             null,
         start:
             startProperties.value ??
-            properties.model?.value?.end?.value ??
+            properties.model?.value?.start?.value ??
             startProperties.default ??
             properties.model?.value?.start?.default ??
             null

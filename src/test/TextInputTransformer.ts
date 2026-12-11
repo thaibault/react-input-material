@@ -148,6 +148,15 @@ describe('TextInput/transformer', () => {
             '1970-01-01T08:00:30',
             TIMESTAMP_TRANSFORMER
         ],
+        /*
+            NOTE: Local times next to daylight saving time changes (here in
+            central europe) must not be shifted by an hour.
+        */
+        [
+            toLocalSeconds(2026, 2, 29, 1, 30),
+            '2026-03-29T01:30',
+            TIMESTAMP_TRANSFORMER
+        ],
         [0, 'a1', TIMESTAMP_TRANSFORMER],
         // Arbitrary text should not be interpreted as a date in year 2000.
         [0, 'abc', TIMESTAMP_TRANSFORMER],
@@ -328,6 +337,9 @@ describe('TextInput/transformer', () => {
         TRANSFORMER.float.parse!,
 
         [2.5, 2.5, TRANSFORMER, {}],
+        // Grouped representations are taken over completely.
+        [1234.5, '1,234.5', TRANSFORMER, {}],
+        [1234567.5, '1,234,567.5', TRANSFORMER, {}],
         // Fix sign if possible.
         [3.5, '-3.5', TRANSFORMER, {minimum: 0}],
         [-3.5, '3.5', TRANSFORMER, {maximum: 0}],
@@ -348,6 +360,8 @@ describe('TextInput/transformer', () => {
         TRANSFORMER.integer.parse!,
 
         [2, 2, TRANSFORMER, {}],
+        // Grouped representations are taken over completely.
+        [1234, '1,234', TRANSFORMER, {}],
         // Fix sign if possible.
         [3, '-3', TRANSFORMER, {minimum: 0}],
         [-3, '3', TRANSFORMER, {maximum: 0}],

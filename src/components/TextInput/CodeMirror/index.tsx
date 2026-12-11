@@ -18,7 +18,7 @@
 */
 // region imports
 import type {FocusEvent, ForwardedRef, ReactElement} from 'react'
-import type {Extension, Transaction} from '@codemirror/state'
+import type {AnnotationType, Extension, Transaction} from '@codemirror/state'
 import type {KeyBinding} from '@codemirror/view'
 
 import type {TextAreaProperties} from '../../../implementations/type'
@@ -47,7 +47,7 @@ import {
 } from '@codemirror/language'
 import {lintKeymap} from '@codemirror/lint'
 import {highlightSelectionMatches, searchKeymap} from '@codemirror/search'
-import {EditorState, Text} from '@codemirror/state'
+import {Annotation, EditorState} from '@codemirror/state'
 import {
     crosshairCursor,
     drawSelection,
@@ -100,6 +100,14 @@ export const BASIC_EXTENSIONS: Extension =
         ] as const :
         []
 export const CSS_CLASS_NAMES = cssClassNames
+/*
+    NOTE: Marks transactions synchronizing externally given values, so they
+    are not reported as user input.
+*/
+export const EXTERNAL_VALUE_UPDATE: AnnotationType<boolean> =
+    Annotation as typeof Annotation | undefined ?
+        Annotation.define<boolean>() :
+        undefined as unknown as AnnotationType<boolean>
 
 /**
  * Determines code language support for given mode name.
@@ -209,6 +217,7 @@ export const Index = forwardRef((
                     EditorState.changeFilter.of((transaction: Transaction) => {
                         const newValue = transaction.state.doc.toString()
                         if (
+                            !transaction.annotation(EXTERNAL_VALUE_UPDATE) &&
                             transaction.startState.doc.toString() !== newValue
                         ) {
                             if (
@@ -249,18 +258,20 @@ export const Index = forwardRef((
         [editorViewReference, mode?.language.name]
     )
 
+    // NOTE: Synchronizes externally changed values into the editor.
     useEffect(
         () => {
-            if (
-                editorView &&
-                properties.value !== editorView.state.doc.toString()
-            )
-                editorView.state.update(
-                    {changes: {from: 0, insert: Text.empty}},
-                    {changes: {from: 0, insert: String(properties.value)}}
-                )
+            if (editorView && String(value) !== editorView.state.doc.toString())
+                editorView.dispatch({
+                    annotations: EXTERNAL_VALUE_UPDATE.of(true),
+                    changes: {
+                        from: 0,
+                        insert: String(value),
+                        to: editorView.state.doc.length
+                    }
+                })
         },
-        [editorView, properties.value]
+        [editorView, value]
     )
 
     const textAreaDomNode =

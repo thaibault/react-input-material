@@ -46,6 +46,31 @@ const convertEdgeValueToString = (
     NOTE: Completing arbitrary strings is not an option since the legacy date
     parser interprets any text suffixed with ".000Z" as a date in year 2000.
 */
+/**
+ * Converts a number representation of the current locale (with grouping and
+ * decimal separators like "1,234.5" or "1.234,5") into a parseable one
+ * ("1234.5").
+ * @param value - Number representation to normalize.
+ * @returns Normalized representation.
+ */
+export const normalizeNumberRepresentation = (value: string): string => {
+    const parts: Array<Intl.NumberFormatPart> =
+        new Intl.NumberFormat(TextInput.locales).formatToParts(1000.5)
+    const group: string | undefined =
+        parts.find(({type}): boolean => type === 'group')?.value
+    const decimal: string =
+        parts.find(({type}): boolean => type === 'decimal')?.value ?? '.'
+
+    let result: string = value
+    if (group)
+        result = result.split(group).join('')
+    // NOTE: Some locales group with (narrow) no-break spaces.
+    result = result.replace(/\s/g, '')
+    if (decimal !== '.')
+        result = result.split(decimal).join('.')
+
+    return result
+}
 const DATE_TIME_INPUT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
 /**
  * Parses a native date time input representation as UTC.
@@ -241,34 +266,26 @@ export const TRANSFORMER: DataTransformation = {
             value = normalizeDateRepresentation(value)
 
             if (typeof value === 'string') {
-                let parsedDate = parseDateTimeInputAsUTC(value)
-                const modifiedParsing = isNaN(parsedDate)
-                if (modifiedParsing) {
-                    parsedDate = Date.parse(value)
-                    if (isNaN(parsedDate))
-                        value = parseFloat(value)
-                    else
-                        value = parsedDate / 1000
-                }
                 /*
-                    NOTE: If needed to adapt formatted date time
-                    representation.
+                    NOTE: Date time strings without time zone (like native
+                    "datetime-local" inputs provide) are interpreted as local
+                    time, so the time zone offset of the right point in time
+                    is used (also next to daylight saving time changes).
                 */
-                if (!modifiedParsing)
-                    value =
-                        (parsedDate / 1000) +
-                        new Date(parsedDate).getTimezoneOffset() * 60
+                const parsedDate = Date.parse(value)
+                if (isNaN(parsedDate))
+                    value = parseFloat(value)
+                else
+                    value = parsedDate / 1000
             }
 
-            if (isNaN(value as number))
+            if (isNaN(value))
                 value = 0
 
             if (typeof value === 'number' && !isFinite(value))
                 return value
 
-            return useISOString ?
-                utcSecondsToISOString(value as number) :
-                value
+            return useISOString ? utcSecondsToISOString(value) : value
         }
     },
 
@@ -649,11 +666,7 @@ export const TRANSFORMER: DataTransformation = {
             {maximum, minimum}: DefaultProperties<number>
         ): number => {
             if (typeof value === 'string')
-                value = parseFloat(
-                    TextInput.locales[0] === 'de-DE' ?
-                        value.replace(/\./g, '').replace(/,/g, '.') :
-                        value
-                )
+                value = parseFloat(normalizeNumberRepresentation(value))
 
             // Fix sign if possible.
             if (
@@ -690,11 +703,7 @@ export const TRANSFORMER: DataTransformation = {
             {maximum, minimum}: DefaultProperties<number>
         ): number => {
             if (typeof value === 'string')
-                value = parseInt(
-                    TextInput.locales[0] === 'de-DE' ?
-                        value.replace(/[,.]/g, '') :
-                        value
-                )
+                value = parseInt(normalizeNumberRepresentation(value))
 
             // Fix sign if possible.
             if (

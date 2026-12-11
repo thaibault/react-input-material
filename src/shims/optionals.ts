@@ -16,6 +16,7 @@ export const EditorContent = MOCK_RESULT
 export const useEditor = MOCK_RESULT
 
 // @codemirror/state
+export const Annotation = MOCK_RESULT
 export const EditorState = MOCK_RESULT
 export const Text = MOCK_RESULT
 

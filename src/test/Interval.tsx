@@ -44,4 +44,14 @@ describe('Interval', (): void => {
             render(<Interval name="test"/>)?.getAttribute('data-name')
         ).toStrictEqual('test')
     })
+    test('model values', (): void => {
+        // NOTE: Start and end have to show their own model values.
+        const [start, end] = Array.from(
+            render(<Interval model={{value: {
+                end: {value: 2 * 60 ** 2}, start: {value: 60 ** 2}
+            }}}/>)?.querySelectorAll('input') ?? []
+        ).map((input: HTMLInputElement): string => input.value)
+
+        expect(start).not.toStrictEqual(end)
+    })
 })
